@@ -1,6 +1,6 @@
 // Network first, cache as a fallback, so a new version shows up on the next
 // load instead of the phone holding on to an old copy. Old caches are removed.
-const CACHE = "grocery-list-v10";
+const CACHE = "grocery-list-v11";
 const ASSETS = [
   "./",
   "./index.html",
@@ -10,6 +10,7 @@ const ASSETS = [
   "./js/catalog.js",
   "./js/changelog.js",
   "./js/barcode.js",
+  "./js/recipe.js",
   "./manifest.json",
   "./images/icons/icon.svg",
   "./images/icons/icon-192x192.png"

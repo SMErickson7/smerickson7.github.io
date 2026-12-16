@@ -365,6 +365,63 @@ dialog.card::backdrop { background: #FFFFFF; }
 .card-edit { min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--cobalt); font-size: 15px; font-weight: 700; }
 .shop-btn.icon-only { width: 48px; padding: 0; justify-content: center; }
 
+/* Notes on list entries ("1 cup packed", "8 oz package") */
+.item-note {
+  flex-basis: 100%; font-size: 17px; line-height: 1.3; font-weight: 600; color: var(--cobalt-soft);
+}
+.row.done .item-note { display: none; }
+.note-edit { width: 100%; display: flex; padding: 0 0 14px 62px; }
+.note-edit .inline-edit { height: 46px; font-size: 16px; }
+
+/* Import from a recipe */
+.import-btn {
+  margin-top: 10px; min-height: 44px; padding: 0 14px; border: 1px dashed var(--line-strong); border-radius: 22px;
+  background: transparent; color: var(--cobalt-soft); font-size: 14px; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.import-btn:hover { border-color: var(--cobalt-bright); }
+body.shopping .import-btn { display: none; }
+dialog.import { max-height: 92dvh; }
+dialog.import[open] { display: flex; flex-direction: column; }
+dialog.import .picker-body { min-height: 0; flex: 1; }
+#import-review:not([hidden]) { display: flex; }
+.import textarea {
+  width: 100%; min-height: 150px; padding: 12px 14px; border-radius: var(--radius); border: 1.5px solid var(--line);
+  background: var(--ink); color: var(--text); font: inherit; font-size: 16px; line-height: 1.4; resize: vertical;
+}
+.import textarea:focus { outline: none; border-color: var(--cobalt-bright); }
+.import-error { color: #FFB4A9 !important; font-weight: 600; }
+.import-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.import-head .link-btn { flex: none; }
+.import-rows {
+  overflow-y: auto; min-height: 120px; max-height: 56dvh; margin: 0 -20px; padding: 0 20px;
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+.import-sub {
+  margin: 14px 0 2px; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--cobalt-tint);
+}
+.import-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--raised); }
+.import-row:last-child { border-bottom: 0; }
+.import-row input[type="checkbox"] {
+  appearance: none; flex: none; width: 28px; height: 28px; margin: 0; border-radius: 14px; border: 2.5px solid var(--cobalt-bright);
+  display: grid; place-content: center; cursor: pointer;
+}
+.import-row input[type="checkbox"]:checked { background: var(--cobalt); border-color: var(--cobalt); }
+.import-row input[type="checkbox"]:checked::after {
+  content: ""; width: 7px; height: 13px; border: solid #fff; border-width: 0 3px 3px 0; transform: translateY(-2px) rotate(45deg);
+}
+.import-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.import-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 16px; }
+.import-line b { font-weight: 700; }
+.import-qty { font-weight: 800; color: var(--cobalt-tint); }
+.import-note { font-size: 14px; color: var(--muted); }
+.import-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.import-match {
+  max-width: 100%; height: 36px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--ink); font-size: 14px;
+}
+.import-on { font-size: 12px; font-weight: 700; color: var(--cobalt-tint); }
+.import-row.off .import-line, .import-row.off .import-pick { opacity: 0.45; }
+
 /* Phone vs laptop */
 @media (max-width: 899px) {
   .list-view.searching .trip-panel { display: none; }
@@ -428,8 +485,14 @@ dialog.card::backdrop { background: #FFFFFF; }
   .row.done .row-tools { display: none; }
   .row .tool .label { display: none; }
   .row .stepper output { font-size: 14px; min-width: 22px; }
-  .row .stepper button { width: 32px; height: 32px; font-size: 18px; }
-  .row .tool { min-height: 32px; padding: 0 8px; border: 0; }
+  .row .stepper button { width: 28px; height: 32px; font-size: 18px; }
+  .row .tool { min-height: 32px; padding: 0 5px; border: 0; }
+  .row .row-tools, .row.open .row-tools { gap: 2px; }
+  .row .stepper { margin-right: 4px; }
   dialog.picker { margin: auto; border-radius: 22px; }
+  .item-note { font-size: 12px; font-weight: 600; }
+  .hit .name { row-gap: 0; }
+  .note-edit { padding: 0 0 10px 36px; }
+  .row:has(.note-edit) { flex-wrap: wrap; }
   .toast { left: 32px; right: auto; margin: 0; }
 }

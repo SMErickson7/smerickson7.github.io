@@ -56,6 +56,10 @@
             </button>
           </label>
           <p class="hint only-wide">Start with a number to set how many. <kbd>Enter</kbd> adds the top match, or saves it as a new item. <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.</p>
+          <button id="open-import" class="import-btn" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h5"/></svg>
+            Import from a recipe
+          </button>
         </div>
         <div id="results" class="results" hidden></div>
         <div id="browse" class="browse">
@@ -190,6 +194,31 @@
       Undo
     </button>
   </div>
+
+  <dialog id="import" class="picker import" aria-labelledby="import-title">
+    <form id="import-source" class="picker-body">
+      <h2 id="import-title">Import from a recipe</h2>
+      <p>Paste a link to the recipe, or paste its ingredient list (one per line).</p>
+      <textarea id="import-text" rows="6" placeholder="https://... or&#10;2 cups flour&#10;3 large eggs" autocomplete="off" autocapitalize="sentences"></textarea>
+      <p id="import-error" class="import-error" role="alert" hidden></p>
+      <div class="picker-actions">
+        <button id="import-cancel" class="btn" type="button">Cancel</button>
+        <button id="import-go" class="btn primary" type="submit">Get ingredients</button>
+      </div>
+    </form>
+    <form id="import-review" class="picker-body" hidden>
+      <div class="import-head">
+        <h2 id="import-recipe"></h2>
+        <button id="import-all" class="link-btn" type="button"></button>
+      </div>
+      <p>Uncheck anything you already have. Each one is matched to a saved item; tap the match to change it.</p>
+      <div id="import-rows" class="import-rows"></div>
+      <div class="picker-actions">
+        <button id="import-back" class="btn" type="button">Back</button>
+        <button id="import-add" class="btn primary" type="submit"></button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="picker" class="picker" aria-labelledby="picker-title">
     <form method="dialog" class="picker-body">

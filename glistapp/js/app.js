@@ -1,6 +1,7 @@
 import { createStore, getPath } from "./store.js";
 import { RELEASES, VERSION } from "./changelog.js";
 import { barcodeSvg, eanCheckDigit } from "./barcode.js";
+import { AUTO_MATCH, capitalize, fetchRecipe, isLink, joinNotes, matchItems, parseText } from "./recipe.js";
 
 // ---------- tiny DOM helper ----------
 function h(tag, props = {}, ...children) {
@@ -440,6 +441,8 @@ function tripRow(id) {
   const qty = entry.qty || 1;
   const done = !!entry.done;
   const open = ui.open === id && !done;
+  const note = entry.note || "";
+  const editingNote = ui.editing === "note:" + id && !done;
   // The whole row checks the item off (or puts it back), so it's easy to hit
   // from the cart. Quantity, aisle and remove sit behind the "more" button.
   return h("div", { class: "row" + (done ? " done" : "") + (open ? " open" : "") },
@@ -451,7 +454,8 @@ function tripRow(id) {
       h("span", { class: "box", icon: done ? "check" : null }),
       h("span", { class: "name" },
         it.name + (done && qty > 1 ? ` ×${qty}` : ""),
-        ui.fresh.has(id) && !done ? h("span", { class: "new-tag", text: "New" }) : null),
+        ui.fresh.has(id) && !done ? h("span", { class: "new-tag", text: "New" }) : null,
+        note && !editingNote ? h("span", { class: "item-note", text: note }) : null),
       !done && qty > 1 ? h("span", { class: "qty-badge", text: "×" + qty }) : null),
     done ? null : h("button", {
       type: "button", class: "more", icon: "more",
@@ -463,11 +467,19 @@ function tripRow(id) {
         h("button", { type: "button", "aria-label": `Fewer ${it.name}`, disabled: qty <= 1, text: "−", onClick: () => setQty(id, qty - 1) }),
         h("output", { text: qty }),
         h("button", { type: "button", "aria-label": `More ${it.name}`, text: "+", onClick: () => setQty(id, qty + 1) })),
+      h("button", { type: "button", class: "tool", title: note ? "Change the note" : "Add a note", "aria-label": `${note ? "Change the" : "Add a"} note for ${it.name}`,
+        onClick: () => { ui.open = id; ui.editing = "note:" + id; renderTrip(); } },
+        h("span", { icon: "pencil" }), h("span", { class: "label", text: "Note" })),
       h("button", { type: "button", class: "tool", title: "Move to another aisle", "aria-label": `Move ${it.name} to another aisle`, onClick: () => openPicker(id, false) },
         h("span", { icon: "move" }), h("span", { class: "label", text: "Aisle" })),
       h("button", { type: "button", class: "tool danger", title: "Remove from list", "aria-label": `Remove ${it.name}`, onClick: () => removeFromList(id) },
         h("span", { icon: "x" }), h("span", { class: "label", text: "Remove" }))
-    )
+    ),
+    editingNote ? h("div", { class: "note-edit" },
+      editInput(note, (v) => {
+        ui.open = null;
+        mutate({ [`list/${id}/note`]: v || null }, v ? `Note for ${it.name}: ${v}` : `Removed the note for ${it.name}`);
+      }, { allowEmpty: true, placeholder: "Like 2 lb, or the 8 oz package", label: `Note for ${it.name}` })) : null
   );
 }
 
@@ -481,15 +493,15 @@ function aisleSelect(id) {
   return sel;
 }
 
-function editInput(current, save) {
-  const input = h("input", { class: "inline-edit", value: current, "aria-label": "New name" });
+function editInput(current, save, opts = {}) {
+  const input = h("input", { class: "inline-edit", value: current, "aria-label": opts.label || "New name", placeholder: opts.placeholder || null });
   let finished = false;
   const finish = (keep) => {
     if (finished) return;
     finished = true;
     ui.editing = null;
     const v = input.value.trim();
-    if (keep && v && v !== current) save(v);
+    if (keep && (v || opts.allowEmpty) && v !== current) save(v);
     else render();
   };
   input.addEventListener("keydown", (e) => {
@@ -738,11 +750,154 @@ function setupCard() {
   });
 }
 
+// ---------- import from a recipe ----------
+// Step 1: paste a link (read by the Worker) or the ingredient lines.
+// Step 2: review. Each line is matched to a saved item or becomes a new one;
+// amounts like "1 cup packed" go in the list entry's note.
+const imp = { title: "", rows: [] };
+
+function openImport() {
+  $("import-source").hidden = false;
+  $("import-review").hidden = true;
+  $("import-error").hidden = true;
+  $("import").showModal();
+  $("import-text").focus();
+}
+function importError(text) {
+  $("import-error").textContent = text;
+  $("import-error").hidden = !text;
+}
+async function readImport() {
+  const text = $("import-text").value.trim();
+  if (!text) { importError("Paste a link or some ingredients first."); return; }
+  importError("");
+  let title = "";
+  let parsed;
+  if (isLink(text)) {
+    const go = $("import-go");
+    go.disabled = true;
+    go.textContent = "Reading the recipe...";
+    try {
+      const recipe = await fetchRecipe(text);
+      title = recipe.title;
+      parsed = parseText(recipe.lines.join("\n"));
+    } catch (e) {
+      importError(e.message);
+      return;
+    } finally {
+      go.disabled = false;
+      go.textContent = "Get ingredients";
+    }
+  } else {
+    parsed = parseText(text);
+  }
+  if (!parsed.some((p) => !p.header)) { importError("Couldn't find any ingredients in that. Put one on each line."); return; }
+  imp.title = title;
+  imp.rows = parsed.map((p) => {
+    if (p.header) return { header: p.header };
+    const candidates = matchItems(p.name, S.items);
+    const best = candidates[0];
+    return { ...p, candidates, choice: best && best.score >= AUTO_MATCH ? best.id : "new", checked: !p.skip };
+  });
+  $("import-source").hidden = true;
+  $("import-review").hidden = false;
+  renderImport();
+  $("import-rows").scrollTop = 0;
+}
+function importChecked() {
+  return imp.rows.filter((r) => !r.header && r.checked);
+}
+function renderImport() {
+  $("import-recipe").textContent = imp.title || "Ingredients";
+  const all = imp.rows.filter((r) => !r.header);
+  const n = importChecked().length;
+  $("import-all").textContent = n === all.length ? "Uncheck all" : "Check all";
+  $("import-add").textContent = n ? `Add ${n} to the list` : "Nothing checked";
+  $("import-add").disabled = !n;
+  $("import-rows").replaceChildren(...imp.rows.map((r) => {
+    if (r.header) return h("h3", { class: "import-sub", text: r.header });
+    const box = h("input", { type: "checkbox", checked: r.checked, "aria-label": `Add ${r.name}` });
+    box.addEventListener("change", () => { r.checked = box.checked; renderImport(); });
+    const sel = h("select", { class: "import-match", "aria-label": `What to add for ${r.name}` },
+      ...r.candidates.map((c) => h("option", { value: c.id, text: `${S.items[c.id].name} · ${aisleName(S.items[c.id])}` })),
+      h("option", { value: "new", text: `New item: ${r.name}` }));
+    sel.value = r.choice;
+    sel.addEventListener("change", () => { r.choice = sel.value; renderImport(); });
+    const on = r.choice !== "new" && S.list[r.choice] && !S.list[r.choice].done;
+    return h("div", { class: "import-row" + (r.checked ? "" : " off") },
+      box,
+      h("div", { class: "import-main" },
+        h("span", { class: "import-line" },
+          h("b", { text: r.name }),
+          r.qty > 1 ? h("span", { class: "import-qty", text: "×" + r.qty }) : null,
+          r.note ? h("span", { class: "import-note", text: r.note }) : null),
+        h("div", { class: "import-pick" }, sel, on ? h("span", { class: "import-on", text: "On your list" }) : null)));
+  }));
+}
+function addImport() {
+  const rows = importChecked();
+  if (!rows.length) return;
+  // Lines that land on the same item are combined: one entry, notes joined.
+  const targets = new Map();
+  for (const r of rows) {
+    const key = r.choice === "new" ? "new:" + r.name.toLowerCase() : r.choice;
+    const t = targets.get(key) || { id: r.choice === "new" ? null : r.choice, name: r.name, qty: 0, counted: false, note: "" };
+    if (r.qty > 1) { t.qty += r.qty; t.counted = true; } else if (!t.counted) t.qty = Math.max(t.qty, 1);
+    t.note = joinNotes(t.note, r.note);
+    targets.set(key, t);
+  }
+  const changes = {};
+  const now = Date.now();
+  let walk = Math.max(0, ...Object.keys(S.items).map(walkOf).filter((w) => w < 1e12));
+  for (const t of targets.values()) {
+    let id = t.id;
+    if (!id) {
+      id = newId("x");
+      walk += 10;
+      changes[`items/${id}`] = { name: capitalize(t.name), aisle: null, pos: 0, walk, qty: 1, uses: 1 };
+      ui.fresh.add(id);
+    } else {
+      changes[`items/${id}/uses`] = (S.items[id].uses || 0) + 1;
+    }
+    const on = S.list[id] && !S.list[id].done ? S.list[id] : null;
+    if (on) {
+      changes[`list/${id}/qty`] = t.counted ? (on.qty || 1) + t.qty : on.qty || 1;
+      const note = joinNotes(on.note, t.note);
+      if (note) changes[`list/${id}/note`] = note;
+    } else {
+      const entry = { qty: Math.max(1, t.qty), done: false, t: now };
+      if (t.note) entry.note = t.note;
+      changes[`list/${id}`] = entry;
+    }
+  }
+  const n = targets.size;
+  const fresh = [...targets.values()].filter((t) => !t.id).length;
+  mutate(changes, `Added ${n} ${n === 1 ? "item" : "items"}` + (imp.title ? ` from ${imp.title}` : "") +
+    (fresh ? `. ${fresh} new ${fresh === 1 ? "one needs" : "ones need"} an aisle` : ""));
+  $("import").close();
+  $("import-text").value = "";
+  imp.rows = [];
+}
+function setupImport() {
+  $("open-import").addEventListener("click", openImport);
+  $("import-cancel").addEventListener("click", () => $("import").close());
+  $("import-back").addEventListener("click", () => { $("import-review").hidden = true; $("import-source").hidden = false; $("import-text").focus(); });
+  $("import-source").addEventListener("submit", (e) => { e.preventDefault(); readImport(); });
+  $("import-review").addEventListener("submit", (e) => { e.preventDefault(); addImport(); });
+  $("import-all").addEventListener("click", () => {
+    const rows = imp.rows.filter((r) => !r.header);
+    const on = importChecked().length !== rows.length;
+    rows.forEach((r) => { r.checked = on; });
+    renderImport();
+  });
+}
+
 // ---------- wire up ----------
 function bind() {
   setupNotes();
   setupCard();
   setupShopping();
+  setupImport();
   const q = $("q");
   q.addEventListener("input", () => { ui.query = q.value; renderList(); });
   q.addEventListener("keydown", (e) => {

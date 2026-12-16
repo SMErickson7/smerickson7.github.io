@@ -2,6 +2,18 @@
 // shown in the footer. Add a new entry at the top for each update.
 export const RELEASES = [
   {
+    version: "2.7",
+    date: "2026-12-16",
+    title: "Import from a recipe",
+    notes: [
+      "New Import from a recipe button under the search bar. Paste a link to a recipe, or paste its ingredient list.",
+      "Each ingredient is matched to one of your saved items. Uncheck anything you already have, then add the rest in one go.",
+      "Amounts like \"1 cup packed\" or \"8 oz package\" come along as a note under the item, so the list stays one per item.",
+      "Anything new lands in Not placed yet, ready for you to pick its aisle. Undo takes back the whole import.",
+      "Add or change a note on any item from its ⋯ button."
+    ]
+  },
+  {
     version: "2.6.1",
     date: "2026-10-20",
     title: "Updates show up right away",
