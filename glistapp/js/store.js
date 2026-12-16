@@ -3,7 +3,9 @@
 //   v2/aisles/<id> = { name, pos }
 //   v2/items/<id>  = { name, aisle (aisle id or null), walk (place on your route), qty (usual quantity), uses }
 //   v2/settings    = { learn: true/false }   (learn the route from check-off order)
-//   v2/list/<id>   = { qty, done, t }       (keyed by item id)
+//   v2/list/<id>   = { qty, done, t, note } (keyed by item id)
+//   v2/errands/items/<id> = { name, uses }   the Errands list for other stores:
+//   v2/errands/list/<id>  = { qty, done, t, note }  its own items, no aisles or route
 //
 // The live app's data at /test is only read once, to seed v2. It's never written,
 // so the old app keeps working side by side.
@@ -37,7 +39,11 @@ function empty() {
 
 function normalize(v) {
   const s = v || {};
-  return { aisles: s.aisles || {}, items: s.items || {}, list: s.list || {}, settings: s.settings || {}, meta: s.meta };
+  const e = s.errands || {};
+  return {
+    aisles: s.aisles || {}, items: s.items || {}, list: s.list || {}, settings: s.settings || {}, meta: s.meta,
+    errands: { items: e.items || {}, list: e.list || {} }
+  };
 }
 
 // Applies {"a/b/c": value} style changes to a plain object, like Firebase's update().

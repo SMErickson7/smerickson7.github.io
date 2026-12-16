@@ -424,6 +424,48 @@ dialog.import .picker-body { min-height: 0; flex: 1; }
 .import-on { font-size: 12px; font-weight: 700; color: var(--cobalt-tint); }
 .import-row.off .import-line, .import-row.off .import-pick { opacity: 0.45; }
 
+/* Errands: a plain list for every other store */
+.errands-link {
+  display: flex; align-items: center; gap: 14px; margin-top: 28px; padding: 14px 16px; border-radius: 16px;
+  background: var(--surface); border: 1px solid var(--line-strong); color: var(--text); text-decoration: none;
+}
+.errands-link:hover { border-color: var(--cobalt-bright); }
+.errands-icon {
+  width: 42px; height: 42px; border-radius: 21px; flex: none; display: flex; align-items: center; justify-content: center;
+  background: var(--chip); color: var(--cobalt-soft);
+}
+.errands-link.has-items .errands-icon { background: var(--cobalt); color: #fff; }
+.errands-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.errands-text b { font-size: 17px; font-weight: 800; }
+.errands-text small { font-size: 13px; color: var(--muted); }
+.errands-link.has-items .errands-text small { color: var(--cobalt-soft); font-weight: 600; }
+.errands-link .chev { color: var(--muted); flex: none; }
+.errands { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.errands-top { display: flex; }
+.back-link {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 14px 0 8px; border-radius: 20px;
+  background: var(--surface); color: var(--cobalt-soft); font-size: 14px; font-weight: 700; text-decoration: none;
+}
+.errands-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.errands-head h2 { margin: 0; font-size: 28px; font-weight: 800; }
+.errands-head span { font-size: 15px; font-weight: 700; color: var(--cobalt-tint); }
+.errands-blurb { margin: -8px 0 0; font-size: 14px; color: var(--muted); }
+.e-add-btn {
+  min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--cobalt-bright); color: #fff;
+  font-size: 15px; font-weight: 700; flex: none;
+}
+.e-chips-wrap { display: flex; flex-direction: column; gap: 8px; }
+.e-chips-head { display: flex; align-items: center; justify-content: space-between; }
+.e-chips-head span { font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.e-chips-head .link-btn { min-height: 32px; font-size: 13px; }
+.e-chips button { min-height: 40px; font-size: 15px; }
+.e-chips button.forget { border-color: #8A4A4A; color: #FFB4A9; }
+.e-rows { display: flex; flex-direction: column; border-top: 2px solid var(--cobalt-bright); }
+.errands .all-done { margin: 24px 0; }
+.errands .cart { margin-top: 8px; }
+body.on-errands .shopbar { display: none !important; }
+body.on-errands .top, body.on-errands .foot { display: flex !important; }
+
 /* Phone vs laptop */
 @media (max-width: 899px) {
   .list-view.searching .trip-panel { display: none; }
@@ -472,7 +514,10 @@ dialog.import .picker-body { min-height: 0; flex: 1; }
   .trip-head { background: var(--cobalt); padding: 18px 22px; }
   .trip-head h2 { font-size: 20px; font-weight: 800; letter-spacing: 0; text-transform: none; color: #fff; }
   .trip-head span { color: var(--cobalt-soft); font-weight: 700; }
-  .trip-panel .groups, .trip-panel .cart, .trip-panel .trip-foot, .trip-panel .all-done { margin-left: 22px; margin-right: 22px; }
+  .trip-panel .groups, .trip-panel .cart, .trip-panel .trip-foot, .trip-panel .all-done, .trip-panel .errands-link { margin-left: 22px; margin-right: 22px; }
+  .trip-panel .errands-link { margin-bottom: 14px; margin-top: 12px; background: var(--ink); }
+  .errands .row { min-height: 56px; }
+  .errands .hit .name { font-size: 17px; }
   .trip-panel .groups { margin-top: 10px; }
   .aisle-head h3, .aisle-head span { font-size: 12px; }
   .row { flex-wrap: nowrap; gap: 8px; }

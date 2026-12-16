@@ -43,7 +43,7 @@ const TRIP_GAP = 30 * 60 * 1000;
 
 // ---------- state ----------
 let store;
-let S = { aisles: {}, items: {}, list: {}, settings: {} };
+let S = { aisles: {}, items: {}, list: {}, settings: {}, errands: { items: {}, list: {} } };
 const ui = {
   query: "",
   tab: null,
@@ -53,7 +53,10 @@ const ui = {
   editing: null,
   fresh: new Set(),
   shopping: false,   // phone shopping mode: just the list
-  quickAdd: false    // search bar shown while shopping
+  quickAdd: false,   // search bar shown while shopping
+  eQuery: "",        // Errands: what's typed in its add box
+  eEdit: false,      // Errands: deleting saved items
+  eOpen: null        // Errands: row with its tools open
 };
 const undoStack = [];
 let toastTimer;
@@ -320,14 +323,17 @@ function openPicker(itemId, isNew) {
 
 // ---------- render ----------
 function render() {
-  const route = location.hash.startsWith("#/saved") ? "saved" : "list";
+  const route = location.hash.startsWith("#/saved") ? "saved" : location.hash.startsWith("#/errands") ? "errands" : "list";
   $("view-list").hidden = route !== "list";
   $("view-saved").hidden = route !== "saved";
+  $("view-errands").hidden = route !== "errands";
+  document.body.classList.toggle("on-errands", route === "errands");
   document.querySelectorAll(".nav a").forEach((a) => {
     if (a.dataset.route === route) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
   if (route === "list") renderList();
+  else if (route === "errands") renderErrands();
   else renderSaved();
 }
 
@@ -433,6 +439,11 @@ function renderTrip() {
   $("cart").hidden = inCart.length === 0;
   $("cart-title").textContent = `In the cart · ${inCart.length}`;
   $("cart-rows").replaceChildren(...inCart.map((id) => tripRow(id)));
+  const errandsLeft = Object.values(S.errands.list).filter((e) => !e.done).length;
+  $("errands-sub").textContent = errandsLeft
+    ? `${errandsLeft} to get at Target, CVS, anywhere else`
+    : "For Target, CVS, anywhere else";
+  $("errands-link").classList.toggle("has-items", errandsLeft > 0);
 }
 
 function tripRow(id) {
@@ -892,12 +903,157 @@ function setupImport() {
   });
 }
 
+// ---------- errands: a plain list for every other store ----------
+// Its own items and list under errands/, separate from the grocery list.
+// No aisles and no route: just what you need, in the order you added it.
+const E = () => S.errands;
+function eIds(done) {
+  const L = E().list;
+  return Object.keys(L)
+    .filter((id) => E().items[id] && !!L[id].done === done)
+    .sort((a, b) => done ? (L[b].doneAt || 0) - (L[a].doneAt || 0) : (L[a].t || 0) - (L[b].t || 0));
+}
+function eAdd(text) {
+  const p = parseQuery(text);
+  if (!p.term) return;
+  const t = p.term.toLowerCase();
+  let id = Object.keys(E().items).find((k) => E().items[k].name.toLowerCase() === t);
+  const changes = {};
+  let name;
+  if (!id) {
+    id = newId("e");
+    name = capitalize(p.term);
+    changes[`errands/items/${id}`] = { name, uses: 1 };
+  } else {
+    name = E().items[id].name;
+    changes[`errands/items/${id}/uses`] = (E().items[id].uses || 0) + 1;
+  }
+  const on = E().list[id] && !E().list[id].done ? E().list[id] : null;
+  let q;
+  if (on) {
+    q = p.explicit ? p.qty : (on.qty || 1) + 1;
+    changes[`errands/list/${id}/qty`] = q;
+  } else {
+    q = p.qty;
+    changes[`errands/list/${id}`] = { qty: q, done: false, t: Date.now() };
+  }
+  mutate(changes, (on ? `${name} now ×${q}` : `Added ${name}` + (q > 1 ? ` ×${q}` : "")) + " to errands");
+}
+function eToggle(id) {
+  const done = !!E().list[id].done;
+  if (ui.eOpen === id) ui.eOpen = null;
+  mutate(done
+    ? { [`errands/list/${id}/done`]: false, [`errands/list/${id}/doneAt`]: null }
+    : { [`errands/list/${id}/done`]: true, [`errands/list/${id}/doneAt`]: Date.now() },
+  (done ? "Back on errands: " : "Got ") + E().items[id].name);
+}
+function eSubmit() {
+  const v = ui.eQuery.trim();
+  if (!v) return;
+  eAdd(v);
+  ui.eQuery = "";
+  $("eq").value = "";
+  renderErrands();
+  $("eq").focus();
+}
+function errandRow(id) {
+  const it = E().items[id];
+  const entry = E().list[id];
+  const qty = entry.qty || 1;
+  const done = !!entry.done;
+  const open = ui.eOpen === id && !done;
+  const note = entry.note || "";
+  const editingNote = ui.editing === "enote:" + id && !done;
+  return h("div", { class: "row" + (done ? " done" : "") + (open ? " open" : "") },
+    h("button", {
+      type: "button", class: "hit",
+      "aria-label": done ? `Put ${it.name} back on the list` : `Check off ${it.name}` + (qty > 1 ? `, ${qty}` : ""),
+      onClick: () => eToggle(id)
+    },
+      h("span", { class: "box", icon: done ? "check" : null }),
+      h("span", { class: "name" },
+        it.name + (done && qty > 1 ? ` ×${qty}` : ""),
+        note && !editingNote ? h("span", { class: "item-note", text: note }) : null),
+      !done && qty > 1 ? h("span", { class: "qty-badge", text: "×" + qty }) : null),
+    done ? null : h("button", {
+      type: "button", class: "more", icon: "more",
+      "aria-label": `Change ${it.name}`, "aria-expanded": String(open),
+      onClick: () => { ui.eOpen = open ? null : id; renderErrands(); }
+    }),
+    done ? null : h("div", { class: "row-tools" },
+      h("div", { class: "stepper" },
+        h("button", { type: "button", "aria-label": `Fewer ${it.name}`, disabled: qty <= 1, text: "−", onClick: () => mutate({ [`errands/list/${id}/qty`]: qty - 1 }, `${it.name} ×${qty - 1}`) }),
+        h("output", { text: qty }),
+        h("button", { type: "button", "aria-label": `More ${it.name}`, text: "+", onClick: () => mutate({ [`errands/list/${id}/qty`]: qty + 1 }, `${it.name} ×${qty + 1}`) })),
+      h("button", { type: "button", class: "tool", title: note ? "Change the note" : "Add a note", "aria-label": `${note ? "Change the" : "Add a"} note for ${it.name}`,
+        onClick: () => { ui.eOpen = id; ui.editing = "enote:" + id; renderErrands(); } },
+        h("span", { icon: "pencil" }), h("span", { class: "label", text: "Note" })),
+      h("button", { type: "button", class: "tool danger", title: "Remove from list", "aria-label": `Remove ${it.name}`,
+        onClick: () => { ui.eOpen = null; mutate({ [`errands/list/${id}`]: null }, `Removed ${it.name} from errands`); } },
+        h("span", { icon: "x" }), h("span", { class: "label", text: "Remove" }))
+    ),
+    editingNote ? h("div", { class: "note-edit" },
+      editInput(note, (v) => {
+        ui.eOpen = null;
+        mutate({ [`errands/list/${id}/note`]: v || null }, v ? `Note for ${it.name}: ${v}` : `Removed the note for ${it.name}`);
+      }, { allowEmpty: true, placeholder: "Like the 24 pack, or which store", label: `Note for ${it.name}` })) : null
+  );
+}
+function renderErrands() {
+  const toGet = eIds(false);
+  const inCart = eIds(true);
+  $("e-count").textContent = toGet.length ? `${toGet.length} to get` : "";
+  $("e-add").hidden = !ui.eQuery.trim();
+
+  // Saved errands items: things you've added before, for one-tap re-adding.
+  const q = ui.eQuery.trim().toLowerCase();
+  const onList = (id) => E().list[id] && !E().list[id].done;
+  let saved = Object.entries(E().items)
+    .filter(([id, it]) => (ui.eEdit || !onList(id)) && (!q || it.name.toLowerCase().includes(q)))
+    .sort((a, b) => (b[1].uses || 0) - (a[1].uses || 0) || a[1].name.localeCompare(b[1].name));
+  if (!ui.eEdit) saved = saved.slice(0, 16);
+  $("e-chips-wrap").hidden = !saved.length && !ui.eEdit;
+  $("e-chips-title").textContent = ui.eEdit ? "Tap to forget a saved item" : q ? "Added before" : "Add again";
+  $("e-edit").textContent = ui.eEdit ? "Done" : "Edit";
+  $("e-chips").replaceChildren(...saved.map(([id, it]) => h("button", {
+    type: "button", class: ui.eEdit ? "forget" : null,
+    text: ui.eEdit ? `× ${it.name}` : `+ ${it.name}`,
+    onClick: () => {
+      if (ui.eEdit) mutate({ [`errands/items/${id}`]: null, [`errands/list/${id}`]: null }, `Forgot ${it.name}`);
+      else { eAdd(it.name); ui.eQuery = ""; $("eq").value = ""; }
+    }
+  })));
+  if (ui.eEdit && !saved.length) $("e-chips").replaceChildren(h("p", { class: "empty-note", text: "Nothing saved yet." }));
+
+  $("e-rows").replaceChildren(...toGet.map(errandRow));
+  $("e-empty").hidden = toGet.length > 0;
+  $("e-cart").hidden = inCart.length === 0;
+  $("e-cart-title").textContent = `Got · ${inCart.length}`;
+  $("e-cart-rows").replaceChildren(...inCart.map(errandRow));
+}
+function setupErrands() {
+  const eq = $("eq");
+  eq.addEventListener("input", () => { ui.eQuery = eq.value; renderErrands(); });
+  eq.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); eSubmit(); }
+    if (e.key === "Escape") { ui.eQuery = ""; eq.value = ""; renderErrands(); }
+  });
+  $("e-add").addEventListener("click", eSubmit);
+  $("e-edit").addEventListener("click", () => { ui.eEdit = !ui.eEdit; renderErrands(); });
+  $("e-clear-cart").addEventListener("click", () => {
+    const changes = {};
+    eIds(true).forEach((id) => { changes[`errands/list/${id}`] = null; });
+    if (Object.keys(changes).length) mutate(changes, `Cleared ${Object.keys(changes).length} from errands`);
+  });
+}
+
 // ---------- wire up ----------
 function bind() {
   setupNotes();
   setupCard();
   setupShopping();
   setupImport();
+  setupErrands();
   const q = $("q");
   q.addEventListener("input", () => { ui.query = q.value; renderList(); });
   q.addEventListener("keydown", (e) => {
@@ -931,7 +1087,7 @@ function bind() {
       undo();
     }
   });
-  window.addEventListener("hashchange", render);
+  window.addEventListener("hashchange", () => { ui.eOpen = null; render(); window.scrollTo(0, 0); });
 }
 
 async function start() {
