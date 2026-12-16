@@ -95,7 +95,53 @@
         <div class="trip-foot">
           <button id="clear-list" class="link-btn" type="button">Clear list</button>
         </div>
+        <a href="#/errands" class="errands-link" id="errands-link">
+          <span class="errands-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 016 0v2"/></svg>
+          </span>
+          <span class="errands-text">
+            <b>Errands list</b>
+            <small id="errands-sub">For Target, CVS, anywhere else</small>
+          </span>
+          <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </a>
       </section>
+    </main>
+
+    <main id="view-errands" class="errands" hidden>
+      <div class="errands-top">
+        <a href="#/" class="back-link">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+          Groceries
+        </a>
+      </div>
+      <div class="errands-head">
+        <h2>Errands</h2>
+        <span id="e-count"></span>
+      </div>
+      <p class="errands-blurb">Things to pick up anywhere that isn't Stop &amp; Shop. Check this when you're out.</p>
+      <label class="search" id="e-search-box">
+        <span class="sr-only">Add something to the errands list</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A7AEC4" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <input id="eq" type="text" placeholder="Add something, like 2 AA batteries" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+        <button id="e-add" class="e-add-btn" type="button" hidden>Add</button>
+      </label>
+      <div id="e-chips-wrap" class="e-chips-wrap">
+        <div class="e-chips-head">
+          <span id="e-chips-title">Added before</span>
+          <button id="e-edit" class="link-btn" type="button">Edit</button>
+        </div>
+        <div id="e-chips" class="chips e-chips"></div>
+      </div>
+      <div id="e-rows" class="e-rows"></div>
+      <div id="e-empty" class="all-done" hidden><p>Nothing on the errands list.</p></div>
+      <div id="e-cart" class="cart" hidden>
+        <div class="cart-head">
+          <h2 id="e-cart-title"></h2>
+          <button id="e-clear-cart" class="link-btn" type="button">Clear</button>
+        </div>
+        <div id="e-cart-rows"></div>
+      </div>
     </main>
 
     <main id="view-saved" hidden>
