@@ -2,6 +2,21 @@
 // shown in the footer. Add a new entry at the top for each update.
 export const RELEASES = [
   {
+    version: "2.7",
+    date: "2026-12-16",
+    title: "Errands list",
+    notes: [
+      "New Errands list for everywhere that isn't Stop & Shop: Target, CVS, the hardware store. Tap Errands list at the bottom of the grocery list to open it, and Groceries to go back.",
+      "Errands has its own dark red colors, so you always know which list you're in.",
+      "It's a separate list with its own items, so batteries never show up in your grocery aisles. The app still opens on groceries.",
+      "Add things with the box at the top (type a number first for how many). Things you've added before show up for one tap next time.",
+      "Tap an item to check it off. Quantity, a note and Remove are behind its ⋯ button.",
+      "Notes work on the grocery list too: add one to any item from its ⋯ button, like \"the 8 oz package\".",
+      "The grocery page shows how many errands are waiting, so you remember to look when you're out.",
+      "Test copies of the app (like the Cloudflare test site) now keep their own lists, so testing never touches your real one."
+    ]
+  },
+  {
     version: "2.6.1",
     date: "2026-10-20",
     title: "Updates show up right away",

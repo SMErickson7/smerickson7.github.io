@@ -47,6 +47,8 @@ a { color: var(--cobalt-tint); }
 .sync { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .sync::before { content: ""; width: 8px; height: 8px; border-radius: 4px; background: var(--cobalt-tint); }
 .sync.off::before { background: var(--faint); }
+.sync.dev { color: #FFC56B; }
+.sync.dev::before { background: #FFC56B; }
 .nav { display: flex; gap: 4px; }
 .nav a {
   min-height: 40px; padding: 0 14px; border-radius: 20px; display: flex; align-items: center;
@@ -365,6 +367,75 @@ dialog.card::backdrop { background: #FFFFFF; }
 .card-edit { min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--cobalt); font-size: 15px; font-weight: 700; }
 .shop-btn.icon-only { width: 48px; padding: 0; justify-content: center; }
 
+/* Notes on list entries ("1 cup packed", "8 oz package") */
+.item-note {
+  flex-basis: 100%; font-size: 17px; line-height: 1.3; font-weight: 600; color: var(--cobalt-soft);
+}
+.row.done .item-note { display: none; }
+.note-edit { width: 100%; display: flex; padding: 0 0 14px 62px; }
+.note-edit .inline-edit { height: 46px; font-size: 16px; }
+
+/* Errands: a plain list for every other store */
+.errands-link {
+  display: flex; align-items: center; gap: 14px; margin-top: 28px; padding: 14px 16px; border-radius: 16px;
+  background: var(--surface); border: 1px solid var(--line-strong); color: var(--text); text-decoration: none;
+}
+.errands-link:hover { border-color: var(--cobalt-bright); }
+.errands-icon {
+  width: 42px; height: 42px; border-radius: 21px; flex: none; display: flex; align-items: center; justify-content: center;
+  background: var(--chip); color: var(--cobalt-soft);
+}
+.errands-link.has-items .errands-icon { background: #B42318; color: #fff; }
+.errands-link.has-items { border-color: #8A3D44; }
+.errands-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.errands-text b { font-size: 17px; font-weight: 800; }
+.errands-text small { font-size: 13px; color: var(--muted); }
+.errands-link.has-items .errands-text small { color: var(--cobalt-soft); font-weight: 600; }
+.errands-link .chev { color: var(--muted); flex: none; }
+.errands { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.errands-top { display: flex; }
+.back-link {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 14px 0 8px; border-radius: 20px;
+  background: var(--surface); color: var(--cobalt-soft); font-size: 14px; font-weight: 700; text-decoration: none;
+}
+.errands-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.errands-head h2 { margin: 0; font-size: 28px; font-weight: 800; }
+.errands-head span { font-size: 15px; font-weight: 700; color: var(--cobalt-tint); }
+.errands-blurb { margin: -8px 0 0; font-size: 14px; color: var(--muted); }
+.e-add-btn {
+  min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--cobalt-bright); color: #fff;
+  font-size: 15px; font-weight: 700; flex: none;
+}
+.e-chips-wrap { display: flex; flex-direction: column; gap: 8px; }
+.e-chips-head { display: flex; align-items: center; justify-content: space-between; }
+.e-chips-head span { font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.e-chips-head .link-btn { min-height: 32px; font-size: 13px; }
+.e-chips button { min-height: 40px; font-size: 15px; }
+.e-chips button.forget { border-color: #8A4A4A; color: #FFB4A9; }
+.e-rows { display: flex; flex-direction: column; border-top: 2px solid var(--cobalt-bright); }
+.errands .all-done { margin: 24px 0; }
+.errands .cart { margin-top: 8px; }
+body.on-errands .shopbar { display: none !important; }
+body.on-errands .top, body.on-errands .foot { display: flex !important; }
+
+/* Errands has its own colors (dark red, bright red accents) so it's clear which list you're in */
+html.errands-theme {
+  --ink: #3A1418;
+  --surface: #4C1C21;
+  --raised: #5B2329;
+  --chip: #662A30;
+  --line: #5C2A2F;
+  --line-strong: #8A3D44;
+  --cobalt: #B42318;
+  --cobalt-bright: #F04438;
+  --cobalt-tint: #FF8F85;
+  --cobalt-soft: #FFCDC8;
+  --muted: #D2AFAF;
+  --faint: #A07E80;
+  --done: #B08E90;
+}
+html.errands-theme .back-link { background: var(--chip); color: var(--cobalt-soft); }
+
 /* Phone vs laptop */
 @media (max-width: 899px) {
   .list-view.searching .trip-panel { display: none; }
@@ -413,7 +484,10 @@ dialog.card::backdrop { background: #FFFFFF; }
   .trip-head { background: var(--cobalt); padding: 18px 22px; }
   .trip-head h2 { font-size: 20px; font-weight: 800; letter-spacing: 0; text-transform: none; color: #fff; }
   .trip-head span { color: var(--cobalt-soft); font-weight: 700; }
-  .trip-panel .groups, .trip-panel .cart, .trip-panel .trip-foot, .trip-panel .all-done { margin-left: 22px; margin-right: 22px; }
+  .trip-panel .groups, .trip-panel .cart, .trip-panel .trip-foot, .trip-panel .all-done, .trip-panel .errands-link { margin-left: 22px; margin-right: 22px; }
+  .trip-panel .errands-link { margin-bottom: 14px; margin-top: 12px; background: var(--ink); }
+  .errands .row { min-height: 56px; }
+  .errands .hit .name { font-size: 17px; }
   .trip-panel .groups { margin-top: 10px; }
   .aisle-head h3, .aisle-head span { font-size: 12px; }
   .row { flex-wrap: nowrap; gap: 8px; }
@@ -428,8 +502,14 @@ dialog.card::backdrop { background: #FFFFFF; }
   .row.done .row-tools { display: none; }
   .row .tool .label { display: none; }
   .row .stepper output { font-size: 14px; min-width: 22px; }
-  .row .stepper button { width: 32px; height: 32px; font-size: 18px; }
-  .row .tool { min-height: 32px; padding: 0 8px; border: 0; }
+  .row .stepper button { width: 28px; height: 32px; font-size: 18px; }
+  .row .tool { min-height: 32px; padding: 0 5px; border: 0; }
+  .row .row-tools, .row.open .row-tools { gap: 2px; }
+  .row .stepper { margin-right: 4px; }
   dialog.picker { margin: auto; border-radius: 22px; }
+  .item-note { font-size: 12px; font-weight: 600; }
+  .hit .name { row-gap: 0; }
+  .note-edit { padding: 0 0 10px 36px; }
+  .row:has(.note-edit) { flex-wrap: wrap; }
   .toast { left: 32px; right: auto; margin: 0; }
 }
