@@ -3,8 +3,8 @@
 // your saved items. Pure functions, no DOM, so they can be tested on their own.
 
 // The Cloudflare Worker that reads recipe pages (see worker/recipe-import.js).
-// Leave it empty until the Worker is deployed; pasting ingredients still works.
-export const RECIPE_WORKER = "";
+// Deployed on Cloudflare as groerlist-recipes. Empty turns link import off.
+export const RECIPE_WORKER = "https://groerlist-recipes.steven-michael-erickson.workers.dev/";
 
 export function isLink(text) {
   return /^https?:\/\/\S+$/i.test(text.trim());
