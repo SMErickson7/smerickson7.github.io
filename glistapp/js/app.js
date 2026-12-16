@@ -328,6 +328,8 @@ function render() {
   $("view-saved").hidden = route !== "saved";
   $("view-errands").hidden = route !== "errands";
   document.body.classList.toggle("on-errands", route === "errands");
+  document.documentElement.classList.toggle("errands-theme", route === "errands");
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", route === "errands" ? "#3A1418" : "#1E212E");
   document.querySelectorAll(".nav a").forEach((a) => {
     if (a.dataset.route === route) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");

@@ -434,7 +434,8 @@ dialog.import .picker-body { min-height: 0; flex: 1; }
   width: 42px; height: 42px; border-radius: 21px; flex: none; display: flex; align-items: center; justify-content: center;
   background: var(--chip); color: var(--cobalt-soft);
 }
-.errands-link.has-items .errands-icon { background: var(--cobalt); color: #fff; }
+.errands-link.has-items .errands-icon { background: #B42318; color: #fff; }
+.errands-link.has-items { border-color: #8A3D44; }
 .errands-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .errands-text b { font-size: 17px; font-weight: 800; }
 .errands-text small { font-size: 13px; color: var(--muted); }
@@ -465,6 +466,24 @@ dialog.import .picker-body { min-height: 0; flex: 1; }
 .errands .cart { margin-top: 8px; }
 body.on-errands .shopbar { display: none !important; }
 body.on-errands .top, body.on-errands .foot { display: flex !important; }
+
+/* Errands has its own colors (dark red, bright red accents) so it's clear which list you're in */
+html.errands-theme {
+  --ink: #3A1418;
+  --surface: #4C1C21;
+  --raised: #5B2329;
+  --chip: #662A30;
+  --line: #5C2A2F;
+  --line-strong: #8A3D44;
+  --cobalt: #B42318;
+  --cobalt-bright: #F04438;
+  --cobalt-tint: #FF8F85;
+  --cobalt-soft: #FFCDC8;
+  --muted: #D2AFAF;
+  --faint: #A07E80;
+  --done: #B08E90;
+}
+html.errands-theme .back-link { background: var(--chip); color: var(--cobalt-soft); }
 
 /* Phone vs laptop */
 @media (max-width: 899px) {

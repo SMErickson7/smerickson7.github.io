@@ -4,26 +4,27 @@ export const RELEASES = [
   {
     version: "2.8",
     date: "2026-12-16",
-    title: "Errands list",
-    notes: [
-      "New Errands list for everywhere that isn't Stop & Shop: Target, CVS, the hardware store. Tap Errands list at the bottom of the grocery list to open it, and Groceries to go back.",
-      "It's a separate list with its own items, so batteries never show up in your grocery aisles. The app still opens on groceries.",
-      "Add things with the box at the top (type a number first for how many). Things you've added before show up for one tap next time.",
-      "Tap an item to check it off. Quantity, a note and Remove are behind its ⋯ button, like on the grocery list.",
-      "The grocery page shows how many errands are waiting, so you remember to look when you're out."
-    ]
-  },
-  {
-    version: "2.7",
-    date: "2026-12-16",
     title: "Import from a recipe",
     notes: [
       "New Import from a recipe button under the search bar. Paste a link to a recipe, or paste its ingredient list.",
       "Each ingredient is matched to one of your saved items. Uncheck anything you already have, then add the rest in one go.",
       "Amounts like \"1 cup packed\" or \"8 oz package\" come along as a note under the item, so the list stays one per item.",
-      "Anything new lands in Not placed yet, ready for you to pick its aisle. Undo takes back the whole import.",
-      "Add or change a note on any item from its ⋯ button.",
-      "Test copies of the app (like the Cloudflare test site) now keep their own list, so testing never touches your real one."
+      "Anything new lands in Not placed yet, ready for you to pick its aisle. Undo takes back the whole import."
+    ]
+  },
+  {
+    version: "2.7",
+    date: "2026-12-16",
+    title: "Errands list",
+    notes: [
+      "New Errands list for everywhere that isn't Stop & Shop: Target, CVS, the hardware store. Tap Errands list at the bottom of the grocery list to open it, and Groceries to go back.",
+      "Errands has its own dark red colors, so you always know which list you're in.",
+      "It's a separate list with its own items, so batteries never show up in your grocery aisles. The app still opens on groceries.",
+      "Add things with the box at the top (type a number first for how many). Things you've added before show up for one tap next time.",
+      "Tap an item to check it off. Quantity, a note and Remove are behind its ⋯ button.",
+      "Notes work on the grocery list too: add one to any item from its ⋯ button, like \"the 8 oz package\".",
+      "The grocery page shows how many errands are waiting, so you remember to look when you're out.",
+      "Test copies of the app (like the Cloudflare test site) now keep their own lists, so testing never touches your real one."
     ]
   },
   {
