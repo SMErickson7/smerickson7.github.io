@@ -8,11 +8,18 @@
 // The live app's data at /test is only read once, to seed v2. It's never written,
 // so the old app keeps working side by side.
 //
+// Test copies (any address that isn't the live site, like the Cloudflare test
+// site) use their own data at dev/v2 instead. The first time, dev/v2 copies your
+// live aisles and saved items with an empty list; after that the two never mix.
+//
 // Open the app with ?local to use a throwaway copy in this browser instead of Firebase.
 
 import { buildSeed, buildSeedFromTest } from "./catalog.js";
 
-const ROOT = "v2";
+// Addresses that use the live data. Everywhere else is a test copy.
+const LIVE_HOSTS = ["stevenmerickson.com", "www.stevenmerickson.com", "smerickson7.github.io"];
+export const IS_DEV = !LIVE_HOSTS.includes(location.hostname);
+const ROOT = IS_DEV ? "dev/v2" : "v2";
 
 const firebaseConfig = {
   apiKey: "AIzaSyD-WoETx4P8BPtfxuKIVvr38tp0x0z7fVM",
@@ -63,7 +70,15 @@ async function firebaseStore() {
   // Seed v2 the first time: from the live app's aisles, items and list at /test,
   // or, if that isn't there, from the built-in catalog plus the 2021 list at /gList.
   const first = await db.get(rootRef);
-  if (!first.exists() || !first.val().items) {
+  if (IS_DEV && (!first.exists() || !first.val().items)) {
+    // Test copy, first run: start from the live aisles and items (read only), with an empty list.
+    const live = (await db.get(db.ref(database, "v2"))).val();
+    if (live && live.items) {
+      await db.set(rootRef, { aisles: live.aisles || {}, items: live.items, settings: live.settings || {}, meta: { seededAt: Date.now(), from: "live" } });
+    }
+  }
+  const seeded = IS_DEV ? await db.get(rootRef) : first;
+  if (!seeded.exists() || !seeded.val().items) {
     const test = (await db.get(db.ref(database, "test"))).val();
     if (test && test.Aisle) {
       await db.set(rootRef, buildSeedFromTest(test));
@@ -75,7 +90,7 @@ async function firebaseStore() {
   }
 
   return {
-    mode: "firebase",
+    mode: IS_DEV ? "dev" : "firebase",
     subscribe(cb) {
       db.onValue(rootRef, (snap) => cb(normalize(snap.val())));
     },

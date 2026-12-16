@@ -47,6 +47,8 @@ a { color: var(--cobalt-tint); }
 .sync { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .sync::before { content: ""; width: 8px; height: 8px; border-radius: 4px; background: var(--cobalt-tint); }
 .sync.off::before { background: var(--faint); }
+.sync.dev { color: #FFC56B; }
+.sync.dev::before { background: #FFC56B; }
 .nav { display: flex; gap: 4px; }
 .nav a {
   min-height: 40px; padding: 0 14px; border-radius: 20px; display: flex; align-items: center;

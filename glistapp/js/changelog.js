@@ -10,7 +10,8 @@ export const RELEASES = [
       "Each ingredient is matched to one of your saved items. Uncheck anything you already have, then add the rest in one go.",
       "Amounts like \"1 cup packed\" or \"8 oz package\" come along as a note under the item, so the list stays one per item.",
       "Anything new lands in Not placed yet, ready for you to pick its aisle. Undo takes back the whole import.",
-      "Add or change a note on any item from its ⋯ button."
+      "Add or change a note on any item from its ⋯ button.",
+      "Test copies of the app (like the Cloudflare test site) now keep their own list, so testing never touches your real one."
     ]
   },
   {

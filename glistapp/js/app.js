@@ -946,7 +946,10 @@ async function start() {
   store.onConnection((online) => {
     const el = $("sync");
     el.classList.toggle("off", !online);
-    el.textContent = store.mode === "local" ? "Test copy (this browser only)" : online ? "Synced" : "Offline, will sync";
+    el.textContent = store.mode === "local" ? "Test copy (this browser only)"
+      : store.mode === "dev" ? (online ? "Test data, not your real list" : "Offline (test data)")
+      : online ? "Synced" : "Offline, will sync";
+    el.classList.toggle("dev", store.mode === "dev");
   });
   store.subscribe((state) => {
     S = state;
