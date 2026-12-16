@@ -46,7 +46,7 @@ const SIZE_RE = /^(\d+(?:\.\d+)?(?:\s*-\s*|\s+)(?:fl\.? ?oz|oz|ounces?|lbs?|poun
 const QTY_RE = new RegExp("^(" + NUM + "(?:\\s*(?:-|to|or)\\s*" + NUM + ")?)\\s*", "i");
 // Words that describe how much or what kind, not what to buy. They move to the note.
 const DESCRIBERS = new Set([
-  "large", "medium", "small", "extra-large", "extra", "jumbo", "big", "heaping", "heaped", "level", "scant", "generous",
+  "large", "medium", "small", "extra-large", "jumbo", "big", "heaping", "heaped", "level", "scant", "generous",
   "packed", "firmly", "lightly", "loosely", "fresh", "freshly", "cold", "warm", "hot", "chilled", "frozen", "thawed",
   "softened", "melted", "room-temperature", "chopped", "minced", "diced", "sliced", "grated", "shredded", "crushed",
   "finely", "roughly", "coarsely", "thinly", "thickly", "peeled", "trimmed", "halved", "quartered", "cubed", "rinsed",
@@ -144,7 +144,11 @@ export function parseIngredient(line) {
   // What it is, and what to do with it (after the comma, not needed for shopping)
   let [name, prep] = splitComma(text);
   const extras = [];
-  name = name.replace(/\(([^)]*)\)/g, (all, inside) => { extras.push(inside.trim()); return " "; });
+  // Parentheses, including doubled ones like "((or regular paprika))", come out of the name.
+  for (let i = 0; i < 3 && /\([^()]*\)/.test(name); i++) {
+    name = name.replace(/\(([^()]*)\)/g, (all, inside) => { if (inside.trim()) extras.push(inside.trim()); return " "; });
+  }
+  name = name.replace(/[()]/g, " ");
   let optional = /\boptional\b/i.test(prep) || extras.some((e) => /optional/i.test(e)) || /\boptional\b/i.test(name);
   name = name
     .replace(/\b(?:to taste|as needed|for serving|for garnish|for greasing|for dusting|optional|or more|plus more|divided)\b.*$/i, "")
