@@ -55,7 +55,7 @@ description: Countries I've visited, a map of where I've been, and a timeline of
           {% assign photo_count = trip.photos.size | default: 0 %}{% for day in trip.days %}{% assign photo_count = photo_count | plus: day.photos.size %}{% endfor %}
           <p class="timeline__meta"><a class="timeline__link" href="{{ trip.url }}">Trip details →</a>{% if trip.days.size > 0 %}<span>{{ trip.days.size }} {% if trip.days.size == 1 %}day{% else %}days{% endif %}</span>{% endif %}{% if photo_count > 0 %}<span>{{ photo_count }} {% if photo_count == 1 %}photo{% else %}photos{% endif %}</span>{% endif %}</p>
         </div>
-        {% if trip.cover %}<a class="timeline__cover" href="{{ trip.url }}" tabindex="-1" aria-hidden="true"><img src="{{ trip.cover }}" alt="" loading="lazy"></a>{% endif %}
+        {% if trip.cover %}<a class="timeline__cover" href="{{ trip.url }}" tabindex="-1" aria-hidden="true"><img src="{{ trip.thumbnail | default: trip.cover }}" alt="" loading="lazy"></a>{% endif %}
       </div>
     </li>
     {% endfor %}

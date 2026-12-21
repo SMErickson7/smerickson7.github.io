@@ -65,7 +65,7 @@ teams:
 countries:
   - name: Canada
     flag: ca
-    visits: 3
+    visits: 4
     style: round
   - name: Mexico
     flag: mx
