@@ -9,6 +9,7 @@ countries: [Italy, Germany]   # Names must match _data/stamps.yml to show flags.
 places: [Rome, Berlin]        # Map markers. Names must match _data/cities.yml.
 note: One or two sentences shown on the timeline and at the top of the trip page.
 cover: /assets/img/trips/short-name/cover.jpg   # Optional. Wide photo for the timeline and page header.
+thumbnail: /assets/img/trips/short-name/thumb.jpg   # Optional. Different photo for the timeline; uses the cover if left out.
 post: /writing/my-post/       # Optional. Related blog post.
 
 # Optional. One entry per day. Everything except date is optional.
