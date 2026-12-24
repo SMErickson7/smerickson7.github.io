@@ -1,0 +1,67 @@
+---
+layout: default
+title: Page not found
+permalink: /404.html
+description: This page doesn't exist. It may have moved, or the link took a wrong turn.
+---
+{% comment %}
+  Served by GitHub Pages for any address that doesn't exist. The route on the map spells 404.
+  Styles: "404 page" in assets/css/site.css. The "Do another lap" button: assets/js/off-course.js.
+  If you change the route below, change .off-course__rider in site.css to match.
+{% endcomment %}
+<svg class="off-course__map" viewBox="0 0 1200 460" role="img" aria-label="A street map with a recorded bike ride on it. The route spells out 404.">
+  <path d="M0 330C120 300 230 350 430 335S760 180 920 175S1100 130 1200 60V130C1100 190 1030 225 930 228S700 390 440 390S130 360 0 392Z" fill="#C7D7F2"/>
+  <path d="M205 75h150v180H205zM725 75h90v90h-90zM1025 285h150v110h-150zM25 75h150v90H25z" fill="#D5D9E4"/>
+  <path d="M0 60h1200M0 270h1200M0 410h1200M190 0v460M370 0v460M490 0v460M710 0v460M830 0v460M1010 0v460" fill="none" stroke="#fff" stroke-width="15"/>
+  <path d="M0 170h1200M90 0v460M280 0v460M600 0v460M920 0v460M1110 0v460M0 0l190 170M1010 270l190 150M370 460l120-190" fill="none" stroke="#fff" stroke-width="7"/>
+  <path class="off-course__route" d="M190 60V270H370V60V410H600H560Q490 410 490 340V130Q490 60 560 60H640Q710 60 710 130V340Q710 410 640 410H600H1010V60V270H830V60" pathLength="1"/>
+  <path d="M392 410h112M696 410h292" stroke="#fff" stroke-width="24" stroke-dasharray="13 13"/>
+  <circle cx="190" cy="60" r="21" fill="#fff" stroke="#0047AB" stroke-width="9"/>
+  <circle cx="830" cy="60" r="27" fill="#1E212E"/>
+  <text class="off-course__finish" x="830" y="73" text-anchor="middle">?</text>
+  <circle class="off-course__rider" r="19"/>
+  <g class="off-course__streets"><text x="1042" y="66">TYPO LN</text><text x="22" y="276">DEAD END RD</text><text x="1040" y="416">OLD LINK AVE</text></g>
+</svg>
+
+<section class="off-course">
+  <div class="container off-course__inner">
+    <div class="off-course__text">
+      <h1 class="display off-course__title">Off course</h1>
+      <p class="off-course__intro">This page doesn't exist. It may have moved, or the link took a wrong turn (I'd guess about 4.04 miles back). The route map came out nicely, though.</p>
+    </div>
+    <div class="off-course__ride">
+      <dl class="off-course__stats" aria-live="polite">
+        <div><dt>Miles</dt><dd data-miles>4.04</dd></div>
+        <div><dt data-laps-label>Lap</dt><dd data-laps>1</dd></div>
+        <div><dt>Pages found</dt><dd>0</dd></div>
+      </dl>
+      <div class="off-course__actions">
+        <a class="off-course__button off-course__button--solid" href="{{ site.home_path }}">Ride home</a>
+        <button class="off-course__button" type="button" data-lap hidden>Do another lap</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section container" aria-labelledby="cues-heading">
+  <div class="section-head">
+    <h2 id="cues-heading" class="display display--xl">Cue sheet</h2>
+  </div>
+  <a class="cue" href="/cycling/">
+    <svg class="cue__turn" viewBox="0 0 44 44" aria-hidden="true"><path d="M31 35V20H12M19 12l-8 8 8 8"/></svg>
+    <span class="cue__text"><span class="cue__name">Left on Cycling</span><span class="cue__note">Rides, bikes and the numbers behind them</span></span>
+  </a>
+  <a class="cue" href="/writing/">
+    <svg class="cue__turn" viewBox="0 0 44 44" aria-hidden="true"><path d="M13 35V20h19M25 12l8 8-8 8"/></svg>
+    <span class="cue__text"><span class="cue__name">Right on Writing</span><span class="cue__note">Musings, mostly reactions to things I noticed or bought</span></span>
+  </a>
+  <a class="cue" href="/workshop/">
+    <svg class="cue__turn" viewBox="0 0 44 44" aria-hidden="true"><path d="M31 35V20H12M19 12l-8 8 8 8"/></svg>
+    <span class="cue__text"><span class="cue__name">Left on Workshop</span><span class="cue__note">Side projects, built out of curiosity</span></span>
+  </a>
+  <a class="cue" href="/travel/">
+    <svg class="cue__turn" viewBox="0 0 44 44" aria-hidden="true"><path d="M22 36V10M13 18l9-9 9 9"/></svg>
+    <span class="cue__text"><span class="cue__name">Straight on to Travel</span><span class="cue__note">A bit far for the bike</span></span>
+  </a>
+</section>
+<script src="/assets/js/off-course.js?v={{ site.time | date: '%s' }}" defer></script>
