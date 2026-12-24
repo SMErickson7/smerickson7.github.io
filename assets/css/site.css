@@ -2995,3 +2995,178 @@ a:hover {
   line-height: 1;
   cursor: pointer;
 }
+
+/* 404 page (404.html): a ride whose route spells 404 */
+.off-course__map {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--on-brand);
+}
+.off-course__route {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 22;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+}
+.off-course__finish {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 38px;
+  fill: var(--white);
+}
+.off-course__streets {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 17px;
+  fill: var(--muted);
+}
+/* Same path as .off-course__route in 404.html. Only shown during a lap. */
+.off-course__rider {
+  display: none;
+  fill: var(--white);
+  stroke: var(--ink);
+  stroke-width: 8;
+  offset-path: path("M190 60V270H370V60V410H600H560Q490 410 490 340V130Q490 60 560 60H640Q710 60 710 130V340Q710 410 640 410H600H1010V60V270H830V60");
+  offset-rotate: 0deg;
+  offset-distance: 100%;
+}
+@keyframes off-course-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes off-course-ride {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .is-riding .off-course__route { animation: off-course-draw 5s linear; }
+  .is-riding .off-course__rider { display: block; animation: off-course-ride 5s linear; }
+}
+.off-course {
+  background: var(--brand);
+  color: var(--white);
+}
+.off-course__inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px 56px;
+  align-items: center;
+  padding-top: 48px;
+  padding-bottom: 56px;
+}
+.off-course__text,
+.off-course__ride {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.off-course__title {
+  font-size: clamp(76px, 10vw, 124px);
+}
+.off-course__intro {
+  margin: 18px 0 0;
+  max-width: 540px;
+  font-size: 20px;
+  color: var(--on-brand);
+}
+.off-course__stats {
+  margin: 0 0 24px;
+  padding-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  border-top: 6px solid var(--white);
+}
+.off-course__stats div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+.off-course__stats dt {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--brand-soft);
+}
+.off-course__stats dd {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(44px, 5vw, 64px);
+  line-height: 1;
+}
+.off-course__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.off-course__button {
+  padding: 7px 20px;
+  border: 2px solid var(--white);
+  background: transparent;
+  color: var(--white);
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 1.6;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+}
+.off-course__button--solid {
+  background: var(--white);
+  color: var(--brand);
+}
+.off-course__button:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--white);
+}
+.cue {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+.cue__turn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  background: var(--brand);
+  fill: none;
+  stroke: var(--white);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cue__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  align-items: baseline;
+}
+.cue__name {
+  flex: 0 0 260px;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 28px;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+.cue:hover .cue__name {
+  color: var(--brand);
+}
+.cue__note {
+  flex: 1 1 240px;
+  color: var(--muted);
+}
