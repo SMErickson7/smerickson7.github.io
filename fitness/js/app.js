@@ -45,29 +45,37 @@ const avgAt=(ws,d)=>{const from=add(d,-6),x=ws.filter(w=>w.date>=from&&w.date<=d
 const firstDay=()=>{const p=plans()[0];return p?p.days[0].date:cfg().start};
 
 /* ---- Today ---- */
-const PLATE=`<svg viewBox="0 0 320 320" aria-hidden="true"><defs><linearGradient id="st" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfced2"/></linearGradient><path id="arcT" d="M43 160a117 117 0 0 1 234 0"/><path id="arcB" d="M30 160a130 130 0 0 0 260 0"/></defs>
-<ellipse cx="166" cy="168" rx="152" ry="152" fill="#002a66"/><circle cx="160" cy="160" r="155" fill="#17171a"/><circle cx="160" cy="160" r="149" fill="none" stroke="#3a393f" stroke-width="2"/><path d="M34 82A149 149 0 0 1 160 11" fill="none" stroke="#77757d" stroke-width="3" stroke-linecap="round"/><circle cx="160" cy="160" r="101" fill="#0c0c0e"/><circle cx="160" cy="160" r="96" fill="url(#st)"/><circle cx="160" cy="160" r="90" fill="none" stroke="#b3b1b8" stroke-width="1.5"/>
-<g font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="27" fill="#fff" text-anchor="middle"><text letter-spacing="2"><textPath href="#arcT" startOffset="50%">PLTOP</textPath></text><text letter-spacing="2"><textPath href="#arcB" startOffset="50%">PLBOT</textPath></text></g></svg>`;
-function plateHTML(d){
+/* top of the home screen: type today's weight, then see it, with the trend and the goal underneath */
+function weightHTML(d){
   const c=cfg(),w=S.data.weights[d],ws=weights(),prev=ws.filter(x=>x.date<d).pop();
-  const svg=PLATE.replace('PLTOP',`${esc(c.goal)} LB GOAL`).replace('PLBOT',w?'WEIGHED IN':'WEIGH-IN');
-  if(d<c.start)return `<div class="plate">${svg}<div class="hub"><span>First weigh-in</span><b style="font-size:42px">${esc(fmt(c.start,SMD))}</b><span>${esc(fmt(c.start,DAY))}</span></div></div>`;
-  if(d>today())return `<div class="plate">${svg}<div class="hub"><span>Weigh in on</span><b style="font-size:42px">${esc(fmt(d,SMD))}</b><span>${esc(fmt(d,DAY))}</span></div></div>`;
-  const v=S.draft?.d===d?S.draft.v:w?lb(w.lb):'';
-  let m='';
-  if(S.confirm?.d===d)m=`That's ${lb(Math.abs(S.confirm.diff))} lb from your last weigh-in. <button data-a="saveSure">Yes, save it</button>`;
-  else if(S.note)m=S.note;
-  else if(w){const a=avgAt(ws,d);m=`7-day average: ${lb(a)} lb`}
-  else m=prev?`Last weigh-in: ${lb(prev.lb)} lb on ${esc(fmt(prev.date,SMD))}`:'Step on the scale before breakfast, then type the number here.';
-  return `<div class="plate">${svg}<div class="hub"><label for="lb">pounds</label><input id="lb" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="${prev?lb(prev.lb):'---'}" value="${esc(v)}"><span>${w?'saved':'&nbsp;'}</span></div></div>
-  <div class="weigh"><button class="step" data-a="nudge" data-n="-0.1" aria-label="Down 0.1 pounds">−</button><button class="save" data-a="saveW">${w?'Update weight':'Save weight'}</button><button class="step" data-a="nudge" data-n="0.1" aria-label="Up 0.1 pounds">+</button></div>
-  <p class="msg" role="status">${m}</p>`}
+  if(d<c.start)return `<p class="wnote">Your first weigh-in is ${esc(fmt(c.start,{weekday:'long',month:'long',day:'numeric'}))}.</p>`;
+  let h;
+  if(d>today())h=`<p class="wnote">You can add this weight on ${esc(fmt(d,DAY))}.</p>`;
+  else if(!w||S.ew===d){
+    const v=S.draft?.d===d?S.draft.v:w?lb(w.lb):'';
+    h=`<div class="entry"><input id="lb" inputmode="decimal" autocomplete="off" maxlength="6" aria-label="Weight in pounds" placeholder="000.0" value="${esc(v)}"><span>lb</span><button data-a="saveW">Save</button></div>
+    <p class="wnote" role="status">${S.confirm?.d===d?`That's ${lb(Math.abs(S.confirm.diff))} lb from your last weigh-in. <button data-a="saveSure">Yes, save it</button>`:S.note?esc(S.note):d===today()?'Type what the scale says this morning.':`Type your weight for ${esc(fmt(d,DAY))}.`}</p>`}
+  else{
+    const x=prev&&w.lb-prev.lb,on=prev&&(gap(prev.date,d)<7?fmt(prev.date,DAY):fmt(prev.date,SMD));
+    h=`<div class="saved"><b>${lb(w.lb)}</b><span>lb<br><button data-a="editToday">Change</button></span></div>
+    <p class="wnote" role="status">${!prev?'Your first weigh-in is saved.':Math.abs(x)<.05?`Same as ${esc(on)}`:`${lb(Math.abs(x))} lb ${x<0?'down':'up'} from ${esc(on)}`}</p>`}
+  return h+trendHTML(d,ws)+goalHTML(ws)}
+/* the last 14 weigh-ins up to this day; a dashed ring marks a day still waiting for its number */
+function trendHTML(d,ws){
+  const p=ws.filter(w=>w.date<=d).slice(-14);if(p.length<2)return '';
+  const W=376,B=120,v=p.map(w=>w.lb),lo=Math.min(...v)-.6,hi=Math.max(...v)+.6,from=p[0].date,l=p[p.length-1],X=z=>8+(W-60)*gap(from,z)/gap(from,d),Y=n=>12+(B-40)*(hi-n)/(hi-lo),open=l.date!==d&&d<=today();
+  return `<svg class="trend" viewBox="0 0 ${W} ${B}" role="img" aria-label="Weight from ${esc(fmt(from,MD))} to ${esc(fmt(l.date,MD))}: ${lb(p[0].lb)} to ${lb(l.lb)} pounds"><path d="M${p.map(w=>`${X(w.date).toFixed(1)} ${Y(w.lb).toFixed(1)}`).join('L')}"/>${p.map(w=>`<circle cx="${X(w.date).toFixed(1)}" cy="${Y(w.lb).toFixed(1)}" r="${w===l?7:3.5}"/>`).join('')}${open?`<circle class="wait" cx="${X(d)}" cy="${Y(l.lb).toFixed(1)}" r="8"/>`:''}<text x="${Math.min(W,X(l.date)+(open?0:14))}" y="${(Y(l.lb)+(open?24:5)).toFixed(1)}" text-anchor="${open?'middle':'start'}">${lb(l.lb)}</text><text x="8" y="${B-2}">${esc(fmt(from,SMD))}</text>${gap(from,d)>2?`<text x="${X(d)}" y="${B-2}" text-anchor="middle">${esc(fmt(d,SMD))}</text>`:''}</svg>`}
+/* first weigh-in to goal, by the 7-day average */
+function goalHTML(ws){
+  const goal=+cfg().goal;if(!ws.length||!goal)return '';
+  const from=ws[0].lb,now=avgAt(ws,ws[ws.length-1].date),left=now-goal,done=from>goal?Math.max(0,Math.min(1,(from-now)/(from-goal))):left<=0?1:0;
+  return `<div class="goalbar" aria-hidden="true"><i style="width:${done*100}%"></i></div><p class="ends"><span>Started at ${lb(from)}</span><span>${left>0?`${lb(left)} lb to ${lb(goal).replace('.0','')}`:'Goal reached'}</span></p>`}
 const setsFor=(e,x)=>Math.min(e.sets,x?.maxSets||9);
 function today_(){
   const t=today(),first=firstDay();
   if(!S.day)S.day=t<first?first:t;
   const d=S.day,hit=planDay(d),x=hit?.x,rel=d===t?'Today':d===add(t,1)?'Tomorrow':d===add(t,-1)?'Yesterday':fmt(d,MD);
-  let h=`<div class="band"><div class="wrap top"><div class="row between daynav"><button data-a="day" data-n="-1" aria-label="Previous day" ${d<=first?'disabled':''}>‹</button><h1>${esc(fmt(d,DAY))}<small>${esc(rel)}${rel===fmt(d,MD)?'':', '+esc(fmt(d,SMD))}</small></h1><button data-a="day" data-n="1" aria-label="Next day">›</button></div>${plateHTML(d)}</div></div><div class="wrap">`;
+  let h=`<div class="band"><div class="wrap top"><div class="row between daynav"><button data-a="day" data-n="-1" aria-label="Previous day" ${d<=first?'disabled':''}>‹</button><h1>${esc(fmt(d,DAY))}<small>${esc(rel)}${rel===fmt(d,MD)?'':', '+esc(fmt(d,SMD))}</small></h1><button data-a="day" data-n="1" aria-label="Next day">›</button></div>${weightHTML(d)}</div></div><div class="wrap">`;
   if(d!==t&&t>=first)h+=`<p style="margin-top:14px"><button class="link" data-a="goToday">Back to today</button></p>`;
   if(x){
     if(x.kind==='gym'){const w=S.data.workouts[x.workout],s=S.data.sessions[d];
@@ -348,7 +356,7 @@ function saveWeight(sure){
   if(!(v>=80&&v<=600)){S.note='Type your weight in pounds, like 195.4.';return render()}
   const n=Math.round(v*10)/10,prev=weights().filter(w=>w.date<d).pop();
   if(!sure&&prev&&Math.abs(n-prev.lb)>6){S.draft={d,v:String(n)};S.confirm={d,diff:n-prev.lb};return render()}
-  S.confirm=null;S.draft=null;S.note=null;
+  S.ew=S.confirm=S.draft=S.note=null;
   document.activeElement?.blur?.();
   save('weights',d,{date:d,lb:n,at:new Date().toISOString()});render()}
 function edit(date,fn){const s=sess(date);fn(s);return save('sessions',date,s)}
@@ -360,10 +368,10 @@ function setRow(s,date,id,j,patch){
 function putItems(k,items){for(const d of S.also){const e=JSON.parse(JSON.stringify(eats(d))),l=e[k]||(e[k]=[]);
   for(const i of items){const on=l.find(z=>z.id===i.id);on?on.q+=i.q:l.push({...i})}save('eats',d,e)}}
 const A={
-  tab:b=>{S.recipe=null;S.add=S.cook=null;S.copying=null;S.note=null;if(b.dataset.v==='today')S.day=null;go(b.dataset.v)},
-  day:b=>{S.day=add(S.day,+b.dataset.n);S.draft=S.confirm=S.note=null;render()},
-  goToday(){S.day=null;S.draft=S.confirm=S.note=null;render();scrollTo(0,0)},
-  nudge(b){const i=$('#lb'),base=parseFloat(i.value||i.placeholder);if(!isFinite(base))return i.focus();i.value=lb(base+ +b.dataset.n);S.draft={d:S.day,v:i.value}},
+  tab:b=>{S.recipe=null;S.add=S.cook=null;S.copying=null;S.ew=S.draft=S.confirm=S.note=null;if(b.dataset.v==='today')S.day=null;go(b.dataset.v)},
+  day:b=>{S.day=add(S.day,+b.dataset.n);S.ew=S.draft=S.confirm=S.note=null;render()},
+  goToday(){S.day=null;S.ew=S.draft=S.confirm=S.note=null;render();scrollTo(0,0)},
+  editToday(){S.ew=S.day;render();$('#lb').select()},
   saveW:()=>saveWeight(false),saveSure:()=>saveWeight(true),
   openW:b=>{S.pick=b.dataset.d;go('workouts')},
   pick:b=>{S.pick=b.dataset.d;render()},
@@ -419,7 +427,7 @@ const A={
     save('activities',S.day+'-'+Date.now().toString(36),{date:S.day,type:$('#aType').value,min,mi:mi>0?mi:null});render()},
   delAct:b=>{save('activities',b.dataset.id,null);render()},
   range:b=>{S.range=+b.dataset.v;render()},
-  editW:b=>{S.day=b.dataset.d;S.note=null;S.tab='today';location.hash='today';render();scrollTo(0,0)},
+  editW:b=>{S.day=S.ew=b.dataset.d;S.note=null;S.tab='today';location.hash='today';render();scrollTo(0,0)},
   goal(){const v=parseFloat($('#goal').value);if(!(v>=80&&v<=600)){$('#gMsg').textContent='Type a goal in pounds.';return}
     document.activeElement?.blur?.();save('settings','main',{...cfg(),goal:v});render();$('#gMsg').textContent=`Goal set to ${v} lb.`},
   async syncNow(){await store.sync();render();$('#lMsg').textContent=S.err||'Up to date.'},

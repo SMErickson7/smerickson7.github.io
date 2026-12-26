@@ -32,19 +32,18 @@ section{padding-block:26px 0}
 .daynav button{width:44px;font-size:26px;line-height:1}
 .daynav h1{text-align:center}
 .daynav small{display:block;font:500 15px/1.4 Barlow,sans-serif;text-align:center}
-.plate{position:relative;width:min(80vw,316px);aspect-ratio:1;margin:16px auto 0}
-.plate svg{position:absolute;inset:0;width:100%;height:100%}
-.hub{position:absolute;inset:23%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#17171a}
-.hub input{width:100%;border:0;background:none;text-align:center;font:700 58px/1 var(--head);padding:0;height:62px;color:#17171a;outline:0}
-.hub:focus-within{outline:3px solid #ffd23c;outline-offset:-4px;border-radius:50%}
-.hub input::placeholder{color:#8b8a8f}
-.hub label,.hub span{font-size:15px;font-weight:600}
-.hub b{font:700 58px/1 var(--head)}
-.weigh{display:flex;justify-content:center;gap:10px;margin-top:16px}
-.weigh .step{width:52px;min-height:48px;border-radius:6px;background:#00337d;font-size:24px;font-weight:600}
-.weigh .save{background:#fff;color:#17171a;font-weight:700;border-radius:6px;padding:0 26px;min-height:48px}
-.msg{text-align:center;margin-top:12px;font-weight:500}
-.msg button{text-decoration:underline;font-weight:700;color:inherit}
+.entry{display:flex;align-items:center;gap:12px;background:#fff;color:#17171a;border-radius:8px;margin-top:18px;padding:6px 6px 6px 16px}
+.entry:focus-within{outline:3px solid #ffd23c;outline-offset:2px}
+.entry input{flex:1;border:0;outline:0;background:none;color:#17171a;font:700 54px/1 var(--head);height:64px;padding:0}
+.entry input::placeholder{color:#b5b3b9}.entry span{font-weight:600;color:#5b5a60}
+.entry button{background:#17171a;color:#fff;font-weight:700;border-radius:6px;min-height:60px;padding:0 24px}
+.saved{display:flex;align-items:flex-end;gap:12px;margin-top:18px}.saved b{font:700 118px/.85 var(--head)}
+.saved span{font-weight:600;font-size:20px;line-height:1.1}.saved button{font-size:16px;font-weight:600;text-decoration:underline;min-height:44px}
+.wnote{margin-top:12px;font-weight:500}.wnote button{text-decoration:underline;font-weight:700}
+.trend{display:block;width:100%;margin-top:10px}.trend path{fill:none;stroke:#fff;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.trend circle{fill:#fff}.trend .wait{fill:none;stroke:#ffd23c;stroke-width:3;stroke-dasharray:4 3}.trend text{fill:#fff;font:600 14px Barlow,sans-serif}
+.goalbar{height:10px;border-radius:4px;background:#00337d;margin-top:14px;overflow:hidden}.goalbar i{display:block;height:100%;background:#fff}
+.ends{display:flex;justify-content:space-between;font-size:15px;font-weight:500;margin-top:6px}
 /* lists */
 .item{display:flex;gap:14px;align-items:center;justify-content:space-between;width:100%;text-align:left;padding:14px 0;border-bottom:1px solid var(--line)}
 .item:last-child{border-bottom:0}
