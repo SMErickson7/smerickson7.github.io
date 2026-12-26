@@ -10,6 +10,7 @@ const ASSETS = [
   "./js/figures.js",
   "./js/meals.js",
   "./js/foods.js",
+  "./js/ideas.js",
   "./js/vendor/qrcode.js",
   "./manifest.json",
   "./images/icon.svg",

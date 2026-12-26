@@ -146,3 +146,7 @@ nav button[aria-current=page]{color:var(--link)}
 .eat strong,.eat em{display:block}.eat strong{font-weight:600}.eat em{font-style:normal;color:var(--soft);font-size:15px}
 .eat>button:not(.pick){min-width:44px;height:44px;padding:0 8px;flex:none;border-radius:6px;background:var(--fill);font-size:20px;font-weight:600}
 .eat .link{min-height:0}
+.lab{font-weight:600;margin-top:12px}.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.opts button{background:var(--fill);border-radius:6px;padding:0 14px;font-weight:600;font-size:15px}
+.opts button[aria-pressed=true]{background:var(--brand);color:#fff}
+.toastline{position:sticky;top:0;background:var(--bg);font-weight:600;padding-block:8px;z-index:1}.toastline:empty{padding:0}
