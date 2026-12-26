@@ -1,6 +1,7 @@
 import { createStore, getPath } from "./store.js";
 import { RELEASES, VERSION } from "./changelog.js";
 import { barcodeSvg, eanCheckDigit } from "./barcode.js";
+import { readImport, clearImport, matchImport, importChanges } from "./import.js";
 
 // ---------- tiny DOM helper ----------
 function h(tag, props = {}, ...children) {
@@ -318,6 +319,36 @@ function openPicker(itemId, isNew) {
     onClick: () => { $("picker").close(); placeItem(itemId, a.id); }
   })));
   $("picker").showModal();
+}
+
+// ---------- items sent from the Fitness coach app ----------
+function offerImport() {
+  const sent = readImport();
+  if (!sent || $("import").open || !Object.keys(S.items).length) return;
+  const rows = matchImport(sent.items, S).map((i) => ({ ...i, pick: true }));
+  const count = () => {
+    const n = rows.filter((r) => r.pick).length;
+    $("import-add").textContent = n ? `Add ${n} item${n > 1 ? "s" : ""}` : "Nothing picked";
+    $("import-add").disabled = !n;
+  };
+  $("import-title").textContent = `From ${sent.from}`;
+  $("import-rows").replaceChildren(...rows.map((r) => {
+    const box = h("input", { type: "checkbox", checked: true });
+    box.addEventListener("change", () => { r.pick = box.checked; count(); });
+    return h("label", {}, box, h("span", {},
+      h("b", { text: r.name + (r.qty > 1 ? ` ×${r.qty}` : "") }),
+      h("small", { text: [r.note, r.on ? "Already on your list" : r.id ? null : "New item"].filter(Boolean).join(". ") })));
+  }));
+  $("import-add").onclick = () => {
+    clearImport();
+    const picked = rows.filter((r) => r.pick);
+    const { changes, fresh } = importChanges(picked, S, newId);
+    fresh.forEach((id) => ui.fresh.add(id));
+    if (Object.keys(changes).length) mutate(changes, `Added ${picked.length} item${picked.length > 1 ? "s" : ""} from ${sent.from}`);
+    else showToast("Those are all on your list already", false);
+  };
+  count();
+  $("import").showModal();
 }
 
 // ---------- render ----------
@@ -949,6 +980,8 @@ function bind() {
       undo();
     }
   });
+  $("import").addEventListener("close", clearImport);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) offerImport(); });
   window.addEventListener("hashchange", () => { ui.eOpen = null; render(); window.scrollTo(0, 0); });
 }
 
@@ -974,6 +1007,7 @@ async function start() {
     migrateWalks();
     if (ui.open && !S.list[ui.open]) ui.open = null;
     render();
+    offerImport();
   });
 }
 

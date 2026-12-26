@@ -2,6 +2,17 @@
 // shown in the footer. Add a new entry at the top for each update.
 export const RELEASES = [
   {
+    version: "2.8",
+    date: "2026-12-26",
+    title: "Groceries from your meal plan",
+    notes: [
+      "The Fitness coach app can send what your planned meals need to this list.",
+      "You see the items first and can untick any of them. Nothing is added until you tap Add.",
+      "Items you already have saved go to their usual aisle. New ones wait under Not placed yet.",
+      "Undo takes the whole batch back off."
+    ]
+  },
+  {
     version: "2.7",
     date: "2026-12-16",
     title: "Errands list",

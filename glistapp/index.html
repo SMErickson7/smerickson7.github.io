@@ -248,6 +248,18 @@
     </form>
   </dialog>
 
+  <dialog id="import" class="picker import" aria-labelledby="import-title">
+    <form method="dialog" class="picker-body">
+      <h2 id="import-title"></h2>
+      <p>Untick anything you don't need.</p>
+      <div id="import-rows" class="import-rows"></div>
+      <div class="picker-actions">
+        <button class="btn" value="cancel" autofocus>Don't add</button>
+        <button id="import-add" class="btn primary" value="add"></button>
+      </div>
+    </form>
+  </dialog>
+
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
