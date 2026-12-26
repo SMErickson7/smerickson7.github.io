@@ -1,5 +1,7 @@
 import{MOVES,drawFig}from'./figures.js';
 import*as store from'./store.js';
+import{SLOTS,FLOOR,cal,planned,round,target,check,groceries,find}from'./meals.js';
+import{FOODS}from'./foods.js';
 const $=s=>document.querySelector(s),view=$('#view');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4.5 4.5L19 7"/></svg>';
@@ -20,8 +22,8 @@ const DAY={weekday:'long'},MD={month:'long',day:'numeric'},WMD={weekday:'short',
 const monday=s=>add(s,-((at(s).getDay()+6)%7));
 
 /* ---- state ---- */
-const COLS=['settings','plans','workouts','recipes','weights','sessions','ticks','activities'];
-const S={tab:'today',day:null,pick:null,recipe:null,meal:'week',range:30,draft:null,note:null,confirm:null,short:{},form:null,
+const COLS=['settings','plans','workouts','recipes','weights','sessions','ticks','activities','eats','usuals','foods'];
+const S={tab:'today',day:null,pick:null,recipe:null,meal:'plan',mday:null,also:null,copying:null,q:'',range:30,draft:null,note:null,confirm:null,short:{},form:null,
  data:Object.fromEntries(COLS.map(c=>[c,{}])),err:null,garmin:null};
 let dirty=false;
 const cfg=()=>S.data.settings.main||{goal:0,start:today()};
@@ -35,7 +37,6 @@ function save(col,id,data){
 /* ---- plan lookups ---- */
 const plans=()=>Object.values(S.data.plans).sort((a,b)=>a.start<b.start?-1:1);
 const planDay=d=>{let hit=null;for(const p of plans())for(const x of p.days)if(x.date===d)hit={p,x};return hit};
-const planFor=d=>{const ps=plans();return ps.filter(p=>(p.prepDate||p.start)<=d).pop()||ps[0]};
 const recipe=id=>S.data.recipes[id];
 const weights=()=>Object.values(S.data.weights).filter(w=>w.lb>0).sort((a,b)=>a.date<b.date?-1:1);
 const avgAt=(ws,d)=>{const from=add(d,-6),x=ws.filter(w=>w.date>=from&&w.date<=d);return x.length?x.reduce((s,w)=>s+w.lb,0)/x.length:null};
@@ -59,8 +60,6 @@ function plateHTML(d){
   return `<div class="plate">${svg}<div class="hub"><label for="lb">pounds</label><input id="lb" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="${prev?lb(prev.lb):'---'}" value="${esc(v)}"><span>${w?'saved':'&nbsp;'}</span></div></div>
   <div class="weigh"><button class="step" data-a="nudge" data-n="-0.1" aria-label="Down 0.1 pounds">−</button><button class="save" data-a="saveW">${w?'Update weight':'Save weight'}</button><button class="step" data-a="nudge" data-n="0.1" aria-label="Up 0.1 pounds">+</button></div>
   <p class="msg" role="status">${m}</p>`}
-const mealRow=(slot,m)=>{const r=recipe(m.r);return `<button class="item" data-a="recipe" data-id="${esc(m.r)}"><span><em>${slot}</em><strong>${esc(r?.name||m.r)}</strong>${m.note?`<em>${esc(m.note)}</em>`:''}</span><span class="go" aria-hidden="true">›</span></button>`};
-const mealsOf=x=>['breakfast','lunch','dinner'].filter(k=>x.meals?.[k]).map(k=>mealRow(k[0].toUpperCase()+k.slice(1),x.meals[k])).join('');
 const setsFor=(e,x)=>Math.min(e.sets,x?.maxSets||9);
 function today_(){
   const t=today(),first=firstDay();
@@ -72,8 +71,9 @@ function today_(){
     if(x.kind==='gym'){const w=S.data.workouts[x.workout],s=S.data.sessions[d];
       h+=`<section><h2>${s?.doneAt?'Workout done':'Gym after work'}</h2><button class="task" data-a="openW" data-d="${d}"><span><h3>${esc(w?.name)}</h3><em>${s?.doneAt?'Finished '+esc(new Date(s.doneAt).toLocaleDateString('en-US',WMD)):esc(w?.focus)}</em></span><span class="go" aria-hidden="true">›</span></button></section>`}
     else h+=`<section><h2>${esc(x.title)}</h2>${x.move?`<p style="margin-top:8px">${esc(x.move)}</p>`:''}${x.kind==='prep'?`<p style="margin-top:8px">${esc(x.note)}</p>`:''}${x.prep?x.prep.map(id=>{const r=recipe(id);return `<button class="item" data-a="recipe" data-id="${esc(id)}"><span><strong>${esc(r?.name)}</strong><em>${esc(r?.mins)} minutes, makes ${esc(r?.makes)}</em></span><span class="go" aria-hidden="true">›</span></button>`}).join(''):''}${x.order?`<p class="call">${esc(x.order)}</p>`:''}</section>`;
-    h+=`<section><h2>Meals</h2>${mealsOf(x)}${x.note&&x.kind!=='prep'?`<p class="call"><strong>Tonight:</strong> ${esc(x.note)}</p>`:''}</section>`;
-  }else h+=`<section><h2>${d<first?'Not started yet':'No plan for this day yet'}</h2><p style="margin-top:8px">New workouts and meals are added after each Sunday check-in. Until then, repeat last week's workouts at the weights the app suggests.</p></section>`;
+    if(x.note&&x.kind!=='prep')h+=`<p class="call">${esc(x.note)}</p>`;
+  }else h+=`<section><h2>${d<first?'Not started yet':'No workout planned yet'}</h2><p style="margin-top:8px">New workouts are added after each Sunday check-in. Until then, repeat last week's workouts at the weights the app suggests.</p></section>`;
+  h+=dayMealsHTML(d);
   if(t>=cfg().start&&d>=cfg().start&&d<=t)h+=activityHTML(d);
   return h+'</div>'}
 function activityHTML(d){
@@ -143,22 +143,75 @@ function frame(now,all){
 let last=0;function loop(now){if(S.tab==='workouts'&&!S.still&&!calm.matches&&now-last>30){last=now;frame(now)}requestAnimationFrame(loop)}
 
 /* ---- Meals ---- */
-const groceryText=p=>p.groceries.flatMap(g=>g.items).filter(i=>!S.data.ticks[p.start]?.got?.[i.id]).map(i=>`${i.item}, ${i.qty}`).join('\n');
+const num=v=>Math.round(v).toLocaleString('en-US');
+const eats=d=>S.data.eats[d]||{date:d};
+const calGoal=()=>{const ws=weights(),l=ws[ws.length-1];return target(cfg(),l&&avgAt(ws,l.date))};
+const mday=()=>S.mday||(S.mday=today()<cfg().start?cfg().start:today());
+const weekOf=d=>Array.from({length:7},(_,i)=>add(monday(d),i));
+const asItem=id=>{if(id.startsWith('r:')){const r=recipe(id.slice(2));return r&&{id,name:r.name,s:'1 serving',c:r.cal,q:1}}
+  const f=S.data.foods[id]||FOODS[id];return f&&{id,name:f.name,s:f.s,c:f.c,q:1}};
+const amount=i=>i.q===1?i.s:`${i.q} × ${i.s}`;
+const names=l=>l.map(i=>i.name+(i.q===1?'':` ×${i.q}`)).join(', ');
+const pending=()=>`Your daily target shows up after your first weigh-in on ${esc(fmt(cfg().start,{weekday:'long',month:'long',day:'numeric'}))}.`;
+/* one day's total against the target; the part over the target is striped, so it never depends on color alone */
+function meterHTML(d){
+  const g=calGoal(),c=check(eats(d),g),full=Math.max(g||0,c.total);
+  return `<div class="cal"><p><b>${num(round(c.total))}</b> ${g?`of ${num(g)} calories`:'calories planned'}</p>${g?`<div class="meter" aria-hidden="true"><i style="width:${Math.min(c.total,g)/full*100}%"></i>${c.total>g?`<i class="over" style="width:${(c.total-g)/full*100}%"></i>`:''}</div>`:''}${c.text?`<p class="${c.warn?'warn':'soft'}" role="status">${esc(c.text)}</p>`:''}${g?'':`<p class="soft small">${pending()}</p>`}</div>`}
+function dayMealsHTML(d){
+  const e=eats(d);
+  return `<section><h2>Meals</h2>${planned(e)?meterHTML(d)+SLOTS.filter(([k])=>e[k]?.length).map(([k,l])=>`<div class="item"><span><em>${l}</em><strong>${esc(names(e[k]))}</strong></span><span class="q">${num(round(cal(e[k])))}</span></div>`).join(''):'<p style="margin-top:6px">Nothing planned for this day.</p>'}
+  <button class="btn line wide" style="margin-top:14px" data-a="planDay" data-d="${d}">${planned(e)?'Change':'Plan'} meals</button></section>`}
+/* day buttons for "also on these days" */
+const daysHTML=()=>`<div class="days" role="group" aria-label="Days">${weekOf(mday()).map(d=>`<button data-a="also" data-d="${d}" aria-pressed="${S.also.has(d)}" aria-label="${esc(fmt(d,WMD))}">${esc(fmt(d,{weekday:'short'}))}</button>`).join('')}</div>`;
 function meals_(){
   if(S.recipe&&recipe(S.recipe))return recipeHTML(S.recipe);
-  const p=planFor(today());
-  if(!p)return `<div class="band"><div class="wrap top"><h1>Meals</h1><p>Your plan hasn't loaded yet.</p></div></div>`;
-  let h=`<div class="band"><div class="wrap top"><h1>Meals</h1><p>${esc(p.title)}, ${esc(fmt(p.days[0].date,SMD))} to ${esc(fmt(p.days[p.days.length-1].date,SMD))}</p><div class="seg" role="group" aria-label="Meals view">${[['week','Week'],['shop','Groceries'],['recipes','Recipes']].map(([k,l])=>`<button data-a="meal" data-v="${k}" aria-pressed="${S.meal===k}">${l}</button>`).join('')}</div></div></div><div class="wrap">`;
-  if(S.meal==='week')h+=p.days.map(x=>`<section><h2>${esc(fmt(x.date,DAY))}${x.date===today()?', today':''}</h2>${mealsOf(x)}</section>`).join('')+`<p class="call">Still hungry? Have more vegetables or protein at that meal. There are no snacks in this plan on purpose.</p>`;
-  else if(S.meal==='shop'){const got=S.data.ticks[p.start]?.got||{},all=p.groceries.flatMap(g=>g.items),n=all.filter(i=>got[i.id]).length;
-    h+=`<section><h2>${n===all.length?'Shopping done':n?`${all.length-n} items left`:`${all.length} items`}</h2><p style="margin-top:6px">${esc(p.shopNote)}</p><button class="btn wide" style="margin-top:14px" data-a="copy" ${n===all.length?'disabled':''}>Copy list for my grocery app</button><p class="small soft" id="cMsg" role="status" style="margin-top:6px">One item per line. Checked items are left out.</p><textarea id="cText" readonly hidden rows="6" style="width:100%;font:inherit"></textarea></section>`+
-    p.groceries.map(g=>`<section><h3>${esc(g.section)}</h3>${g.items.map(i=>`<button class="g" data-a="got" data-id="${esc(i.id)}" aria-pressed="${!!got[i.id]}"><span class="box">${CHECK}</span><span>${esc(i.item)}</span><span class="q">${esc(i.qty)}</span></button>`).join('')}</section>`).join('')+`<p class="call">${esc(p.pantry)}</p>`}
-  else{const kinds=['Sunday prep','Dinner','Lunch','Breakfast'];
-    h+=kinds.map(k=>{const rs=Object.entries(S.data.recipes).filter(([,r])=>r.kind===k).sort((a,b)=>a[1].name<b[1].name?-1:1);return rs.length?`<section><h2>${k}</h2>${rs.map(([id,r])=>`<button class="item" data-a="recipe" data-id="${esc(id)}"><span><strong>${esc(r.name)}</strong><em>${esc(r.mins)} minutes, makes ${esc(r.makes)}</em></span><span class="go" aria-hidden="true">›</span></button>`).join('')}</section>`:''}).join('')}
+  if(S.add)return addHTML();
+  const sel=mday(),wk=weekOf(sel),g=calGoal();
+  let h=`<div class="band"><div class="wrap top"><h1>Meals</h1><div class="seg" role="group" aria-label="Meals view">${[['plan','My plan'],['shop','Groceries'],['ideas','Ideas']].map(([k,l])=>`<button data-a="meal" data-v="${k}" aria-pressed="${S.meal===k}">${l}</button>`).join('')}</div>`;
+  if(S.meal!=='ideas')h+=`<div class="row between daynav" style="margin-top:14px"><button data-a="week" data-n="-7" aria-label="Previous week">‹</button><strong>${esc(fmt(wk[0],SMD))} to ${esc(fmt(wk[6],SMD))}</strong><button data-a="week" data-n="7" aria-label="Next week">›</button></div>`;
+  if(S.meal==='plan')h+=`<div class="strip" role="group" aria-label="Day">${wk.map(d=>{const c=check(eats(d),g);return `<button data-a="mday" data-d="${d}" aria-pressed="${d===sel}" aria-label="${esc(fmt(d,WMD))}, ${c.total?num(round(c.total))+' calories':'nothing planned'}${c.warn?', '+c.warn.toLowerCase():''}"><span>${esc(fmt(d,{weekday:'short'}))}</span><b>${c.total?num(round(c.total)):'–'}</b><i>${c.warn||''}</i></button>`}).join('')}</div>`;
+  h+=`</div></div><div class="wrap">`;
+  if(S.meal==='plan')h+=planHTML(sel,wk);
+  else if(S.meal==='shop')h+=shopHTML(wk);
+  else{const kinds=['Dinner','Sunday prep','Lunch','Breakfast'];
+    h+=`<p style="margin-top:18px">Something different when you want it. Open one to add it to your plan.</p>`+kinds.map(k=>{const rs=Object.entries(S.data.recipes).filter(([,r])=>r.kind===k).sort((a,b)=>a[1].name<b[1].name?-1:1);return rs.length?`<section><h2>${k==='Sunday prep'?'Cook once, eat all week':k}</h2>${rs.map(([id,r])=>`<button class="item" data-a="recipe" data-id="${esc(id)}"><span><strong>${esc(r.name)}</strong><em>${esc(r.mins)} minutes, about ${esc(r.cal)} calories a serving</em></span><span class="go" aria-hidden="true">›</span></button>`).join('')}</section>`:''}).join('')}
   return h+'</div>'}
+function planHTML(d,wk){
+  const e=eats(d),before=wk.map(x=>add(x,-7)).filter(x=>planned(eats(x))),empty=!wk.some(x=>planned(eats(x)));
+  let h='';
+  if(empty&&before.length)h+=`<button class="btn wide" style="margin-top:20px" data-a="lastWeek">Same as last week</button>`;
+  h+=`<section><h2>${esc(fmt(d,WMD))}</h2>${planned(e)?meterHTML(d):`<p class="soft" style="margin-top:6px">Nothing planned yet. ${calGoal()?`Your target is ${num(calGoal())} calories.`:pending()}</p>`}</section>`;
+  h+=SLOTS.map(([k,l])=>{const it=e[k]||[],key=JSON.stringify(it),saved=Object.values(S.data.usuals).some(u=>JSON.stringify(u.items)===key);
+    return `<section class="slot"><div class="row between"><h3>${l}</h3>${it.length?`<span class="soft">${num(round(cal(it)))}</span>`:''}</div>${it.map((i,j)=>itemHTML(i,j,k)).join('')}<div class="row between"><button class="link" data-a="add" data-s="${k}">+ Add ${k==='other'?'a drink, dessert or extra':k}</button>${it.length&&!saved?`<button class="link" data-a="usual" data-s="${k}">Save as a usual</button>`:''}</div></section>`}).join('');
+  if(planned(e))h+=`<section><h2>Repeat this day</h2>${S.copying?`<p class="soft small" style="margin-top:4px">This replaces what's planned on the days you pick.</p><div class="days" role="group" aria-label="Copy to">${wk.filter(x=>x!==d).map(x=>`<button data-a="copyTo" data-d="${x}" aria-pressed="${S.copying.has(x)}">${esc(fmt(x,{weekday:'short'}))}</button>`).join('')}</div><button class="btn wide" style="margin-top:12px" data-a="copyDay" ${S.copying.size?'':'disabled'}>Copy to ${S.copying.size||''} ${S.copying.size===1?'day':'days'}</button>`:`<button class="btn line wide" style="margin-top:12px" data-a="copyStart">Copy to other days</button>`}</section>`;
+  return h+`<p class="small soft" style="margin-top:22px">Calories are estimates for ordinary servings. The number on a package is better: add that food yourself and the app remembers it.</p>`}
+const itemHTML=(i,j,k)=>`<div class="eat"><span>${i.id.startsWith('r:')?`<button class="link" data-a="recipe" data-id="${esc(i.id.slice(2))}">${esc(i.name)}</button>`:`<strong>${esc(i.name)}</strong>`}<em>${esc(amount(i))}, ${num(i.c*i.q)}</em></span><button data-a="qty" data-s="${k}" data-j="${j}" data-n="-0.5" aria-label="${i.q<=.5?'Remove':'Less'} ${esc(i.name)}">${i.q<=.5?'×':'−'}</button><button data-a="qty" data-s="${k}" data-j="${j}" data-n="0.5" aria-label="More ${esc(i.name)}">+</button></div>`;
+function addHTML(){
+  const k=S.add,d=mday(),l=SLOTS.find(z=>z[0]===k)[1],it=eats(d)[k]||[],us=Object.entries(S.data.usuals).sort((a,b)=>(b[1].slot===k)-(a[1].slot===k));
+  return `<div class="band"><div class="wrap top"><button data-a="back" style="font-weight:600">‹ Done</button><h1>${l}<small class="sub">${esc(fmt(d,WMD))}</small></h1></div></div><div class="wrap">
+  <section><h3>Add to these days</h3>${daysHTML()}</section>
+  ${it.length?`<section><h3>On ${esc(fmt(d,DAY))}</h3>${it.map((i,j)=>itemHTML(i,j,k)).join('')}${meterHTML(d)}</section>`:''}
+  ${us.length?`<section><h3>Your usuals</h3>${us.map(([id,u])=>`<div class="eat"><button class="pick" data-a="addUsual" data-id="${esc(id)}"><strong>${esc(names(u.items))}</strong><em>${num(round(cal(u.items)))} calories</em></button><button data-a="dropUsual" data-id="${esc(id)}" aria-label="Remove this usual">×</button></div>`).join('')}</section>`:''}
+  <section><h3>Find a food</h3><div class="field"><input id="fq" type="search" autocomplete="off" placeholder="Banana, salmon, pizza" aria-label="Find a food" value="${esc(S.q)}"></div><div id="fres">${resultsHTML()}</div><p class="small" id="aMsg2" role="status"></p></section>
+  <section><h3>Not on the list?</h3><p class="soft small" style="margin-top:4px">Type the calories for one serving from the package.</p><div class="field"><input id="nName" autocomplete="off" placeholder="Food" aria-label="Food name" maxlength="60"><input id="nCal" inputmode="numeric" placeholder="Calories" aria-label="Calories in one serving"></div><button class="btn line wide" style="margin-top:10px" data-a="newFood">Add it</button><p class="small" id="nMsg" role="status" style="margin-top:6px"></p></section></div>`}
+function resultsHTML(){
+  const rs=Object.fromEntries(Object.entries(S.data.recipes).map(([id,r])=>[id,{id:'r:'+id,name:r.name,s:'1 serving, recipe',c:r.cal}])),hit=find(S.q,rs,S.data.foods);
+  if(!S.q.trim())return '';
+  return hit.length?hit.map(f=>`<button class="item" data-a="addFood" data-id="${esc(f.id)}"><span><strong>${esc(f.name)}</strong><em>${esc(f.s)}</em></span><span class="q">${num(f.c)}</span></button>`).join(''):'<p class="soft" style="margin-top:10px">No match. Add it below.</p>'}
+const shopList=wk=>groceries(wk.filter(d=>d>=today()).map(eats),S.data.recipes,S.data.foods);
+const toBuy=()=>{const wk=weekOf(mday()),got=S.data.ticks[wk[0]]?.got||{};return shopList(wk).filter(i=>!got[i.name])};
+function shopHTML(wk){
+  const all=shopList(wk),got=S.data.ticks[wk[0]]?.got||{},n=all.filter(i=>!got[i.name]).length;
+  if(!all.length)return `<section><h2>Nothing to buy yet</h2><p style="margin-top:6px">Plan some meals for this week and what you need shows up here.</p></section>`;
+  return `<section><h2>${n?`${n} to buy`:'You have everything'}</h2><p style="margin-top:6px">From your planned meals${wk[0]<today()?', today onward':''}. Tap anything you already have at home.</p><button class="btn wide" style="margin-top:14px" data-a="${S.linked?'send':'copy'}" ${n?'':'disabled'}>${S.linked?'Send to my grocery list':'Copy list'}</button><p class="small soft" id="cMsg" role="status" style="margin-top:6px">${S.linked?'Your grocery app opens and shows the items before it adds them.':''}</p><textarea id="cText" hidden readonly rows="8" style="width:100%" aria-label="Grocery list"></textarea></section>
+  <section style="padding-top:10px">${all.map(i=>`<button class="g" data-a="got" data-id="${esc(i.name)}" aria-pressed="${!!got[i.name]}"><span class="box">${CHECK}</span><span>${esc(i.name)}${i.note?`<small class="soft" style="display:block">${esc(i.note)}</small>`:''}</span><span class="q">${i.qty>1?'×'+i.qty:''}</span></button>`).join('')}</section>`}
+function targetHTML(){
+  const g=calGoal(),own=cfg().calTarget;
+  return `<section><h2>Daily calorie target</h2><p style="margin-top:6px">${own?`You set this yourself.`:g?`About ${num(g)} calories, from your 7-day average weight, height, age and activity. It aims for about a pound a week and moves as your weight does.`:pending()}</p><div class="field"><input id="ct" inputmode="numeric" aria-label="Daily calorie target" placeholder="Set my own" value="${esc(own||'')}"><button class="btn" data-a="calTarget">Save</button></div>${own?'<p><button class="link" data-a="calAuto">Work it out from my weight instead</button></p>':''}<p class="small soft" id="ctMsg" role="status" style="margin-top:6px"></p></section>`}
 function recipeHTML(id){const r=recipe(id);
-  return `<div class="band"><div class="wrap top"><button data-a="back" style="font-weight:600">‹ Back</button><h1>${esc(r.name)}</h1><p style="margin-top:8px">${esc(r.mins)} minutes. Makes ${esc(r.makes)}.</p></div></div><div class="wrap">
+  return `<div class="band"><div class="wrap top"><button data-a="back" style="font-weight:600">‹ Back</button><h1>${esc(r.name)}</h1><p style="margin-top:8px">${esc(r.mins)} minutes. Makes ${esc(r.makes)}. About ${esc(r.cal)} calories a serving.</p></div></div><div class="wrap">
   ${r.plate?`<p class="call"><strong>${r.kind==='Breakfast'||r.kind==='Lunch'?'Note:':'Your plate:'}</strong> ${esc(r.plate)}</p>`:''}
+  <section><h2>Add to your plan</h2><p class="soft small" style="margin-top:4px">Tap the days, then the meal.</p>${daysHTML()}<div class="seg plain">${SLOTS.slice(0,3).map(([k,l])=>`<button data-a="addRecipe" data-id="${esc(id)}" data-s="${k}">${l}</button>`).join('')}</div><p class="small" id="rMsg" role="status" style="margin-top:8px"></p></section>
   <section><h2>Ingredients</h2><ul class="plain">${r.ingredients.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></section>
   <section><h2>Steps</h2><ol class="plain">${r.steps.map(i=>`<li>${esc(i)}</li>`).join('')}</ol></section>
   ${r.store?`<section><h2>Store and reheat</h2><p style="margin-top:6px">${esc(r.store)}</p></section>`:''}</div>`}
@@ -181,6 +234,7 @@ function progress_(){
   h+=garminHTML();
   h+=`<section><h2>Weigh-ins</h2>${ws.length?`<table><thead><tr><th>Date</th><th>Weight</th><th>Average</th><th></th></tr></thead><tbody>${ws.slice(-14).reverse().map(w=>`<tr><td>${esc(fmt(w.date,WMD))}</td><td>${lb(w.lb)}</td><td>${lb(avgAt(ws,w.date))}</td><td><button class="link" data-a="editW" data-d="${esc(w.date)}">Edit</button></td></tr>`).join('')}</tbody></table>`:'<p class="soft" style="margin-top:6px">None yet.</p>'}</section>
   <section><h2>Goal weight</h2><div class="field"><input id="goal" inputmode="decimal" aria-label="Goal weight in pounds" value="${esc(c.goal)}"><button class="btn" data-a="goal">Save</button></div><p class="small soft" id="gMsg" role="status" style="margin-top:6px"></p></section>
+  ${targetHTML()}
   <section><h2>This device</h2><p style="margin-top:6px">${store.pending()?`${store.pending()} change${store.pending()>1?'s are':' is'} saved here and waiting to reach your Google Sheet.`:'Everything here is saved in your Google Sheet.'} <button class="link" data-a="syncNow">Sync now</button></p>
   <p><button class="link" data-a="qr">Connect another device</button></p><div id="qr"></div><p><button class="link" data-a="leave">Disconnect this device</button></p><p class="small" id="lMsg" role="status"></p></section>`;
   return h+'</div>'}
@@ -244,7 +298,9 @@ view.addEventListener('focusout',()=>setTimeout(()=>{if(dirty&&!editing())render
 function go(tab,top=true){S.tab=tab;if(location.hash.slice(1)!==tab)location.hash=tab;render();if(top)scrollTo(0,0)}
 function route(){
   const h=location.hash.slice(1);
-  if(h.startsWith('recipe-')){S.tab='meals';S.recipe=h.slice(7)}else{S.recipe=null;S.tab=VIEWS[h]?h:'today'}
+  const a=/^add-(\d{4}-\d\d-\d\d)-(\w+)$/.exec(h);S.add=null;
+  if(a&&SLOTS.some(([k])=>k===a[2])){S.tab='meals';S.recipe=null;S.q='';S.mday=a[1];S.add=a[2];S.also=new Set([a[1]])}
+  else if(h.startsWith('recipe-')){S.tab='meals';S.recipe=h.slice(7);S.also=new Set([mday()])}else{S.recipe=null;S.tab=VIEWS[h]?h:'today'}
   render();scrollTo(0,0)}
 addEventListener('hashchange',route);
 
@@ -274,8 +330,11 @@ function setRow(s,date,id,j,patch){
   const x=planDay(date).x,e=S.data.workouts[x.workout].exercises.find(z=>z.id===id),rows=rowsFor(e,x,s,false).map(r=>({w:r.w??null,r:r.r??'',d:!!r.d}));
   while(rows.length<=j)rows.push({w:null,r:'',d:false});
   Object.assign(rows[j],patch);if('w' in patch&&patch.w!==null)rows.forEach((r,i)=>{if(i>j&&!r.d)r.w=patch.w});s.sets={...s.sets,[id]:rows};return e}
+/* adds to every picked day; something already in that meal gets another serving */
+function putItems(k,items){for(const d of S.also){const e=JSON.parse(JSON.stringify(eats(d))),l=e[k]||(e[k]=[]);
+  for(const i of items){const on=l.find(z=>z.id===i.id);on?on.q+=i.q:l.push({...i})}save('eats',d,e)}}
 const A={
-  tab:b=>{S.recipe=null;S.note=null;if(b.dataset.v==='today')S.day=null;go(b.dataset.v)},
+  tab:b=>{S.recipe=null;S.add=null;S.copying=null;S.note=null;if(b.dataset.v==='today')S.day=null;go(b.dataset.v)},
   day:b=>{S.day=add(S.day,+b.dataset.n);S.draft=S.confirm=S.note=null;render()},
   goToday(){S.day=null;S.draft=S.confirm=S.note=null;render();scrollTo(0,0)},
   nudge(b){const i=$('#lb'),base=parseFloat(i.value||i.placeholder);if(!isFinite(base))return i.focus();i.value=lb(base+ +b.dataset.n);S.draft={d:S.day,v:i.value}},
@@ -297,9 +356,31 @@ const A={
   meal:b=>{S.meal=b.dataset.v;render()},
   recipe:b=>{location.hash='recipe-'+b.dataset.id},
   back:()=>{history.length>1?history.back():go('meals')},
-  got(b){const p=planFor(today()),got={...S.data.ticks[p.start]?.got},id=b.dataset.id;got[id]?delete got[id]:got[id]=true;save('ticks',p.start,{got});render()},
-  async copy(){const t=groceryText(planFor(today())),m=$('#cMsg');
-    try{await navigator.clipboard.writeText(t);m.textContent=`Copied ${t.split('\n').length} items. Paste them into your grocery app.`}
+  planDay:b=>{S.mday=b.dataset.d;S.meal='plan';S.recipe=S.copying=null;go('meals')},
+  mday:b=>{S.mday=b.dataset.d;S.copying=null;render()},
+  week:b=>{S.mday=add(mday(),+b.dataset.n);S.copying=null;render()},
+  add:b=>{location.hash=`add-${mday()}-${b.dataset.s}`},
+  also(b){const d=b.dataset.d;if(!S.also.delete(d))S.also.add(d);else if(!S.also.size)S.also.add(d);render()},
+  addFood:b=>{const i=asItem(b.dataset.id);if(i)putItems(S.add,[i]);S.q='';render()},
+  addUsual:b=>{putItems(S.add,S.data.usuals[b.dataset.id].items);render()},
+  addRecipe:b=>{putItems(b.dataset.s,[asItem('r:'+b.dataset.id)]);$('#rMsg').textContent=`Added to ${b.textContent.toLowerCase()} on ${[...S.also].sort().map(d=>fmt(d,DAY)).join(', ')}.`},
+  dropUsual:b=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Remove?';return}save('usuals',b.dataset.id,null);render()},
+  usual:b=>{const k=b.dataset.s;save('usuals',Date.now().toString(36),{slot:k,items:eats(mday())[k]});render()},
+  newFood(){const name=$('#nName').value.trim(),c=parseInt($('#nCal').value);if(!name||!(c>=0&&c<5000)){$('#nMsg').textContent='Add a name and the calories in one serving.';return}
+    const id='c-'+Date.now().toString(36);save('foods',id,{id,name,s:'1 serving',c,buy:name});document.activeElement?.blur?.();putItems(S.add,[asItem(id)]);render()},
+  qty(b){const e=JSON.parse(JSON.stringify(eats(mday()))),l=e[b.dataset.s],i=l[+b.dataset.j];i.q+=+b.dataset.n;if(i.q<=0)l.splice(+b.dataset.j,1);save('eats',e.date,e);render()},
+  copyStart(){S.copying=new Set();render()},
+  copyTo(b){const d=b.dataset.d;if(!S.copying.delete(d))S.copying.add(d);render()},
+  copyDay(){for(const d of S.copying)save('eats',d,{...eats(mday()),date:d});S.copying=null;render()},
+  lastWeek(){for(const d of weekOf(mday()))if(planned(eats(add(d,-7))))save('eats',d,{...eats(add(d,-7)),date:d});render()},
+  calTarget(){const v=parseInt($('#ct').value.replace(/,/g,''));if(!(v>=FLOOR&&v<=5000)){$('#ctMsg').textContent=`Type a number of ${num(FLOOR)} or more. Eating less than that is something to do only with a doctor.`;return}
+    document.activeElement?.blur?.();save('settings','main',{...cfg(),calTarget:v});render()},
+  calAuto(){const c={...cfg()};delete c.calTarget;save('settings','main',c);render()},
+  got(b){const m=monday(mday()),got={...S.data.ticks[m]?.got},id=b.dataset.id;got[id]?delete got[id]:got[id]=true;save('ticks',m,{got});render()},
+  /* same site, same phone: the grocery app reads this when it opens. Only item names and amounts go over. */
+  send(){try{localStorage.setItem('glist-import',JSON.stringify({from:'Fitness coach',t:Date.now(),items:toBuy()}));location.href='../glistapp/'}catch{$('#cMsg').textContent="Couldn't open your grocery list. Free up some storage and try again."}},
+  async copy(){const t=toBuy().map(i=>`${i.qty>1?i.qty+' ':''}${i.name}`).join('\n'),m=$('#cMsg');
+    try{await navigator.clipboard.writeText(t);m.textContent=`Copied ${t.split('\n').length} items.`}
     catch{const a=$('#cText');a.hidden=false;a.value=t;a.focus();a.select();m.textContent='Press and hold the list below to copy it.'}},
   addAct(){const min=parseInt($('#aMin').value),mi=parseFloat($('#aMi').value);if(!(min>0&&min<1000)){$('#aMsg').textContent='Add the minutes first.';return}
     save('activities',S.day+'-'+Date.now().toString(36),{date:S.day,type:$('#aType').value,min,mi:mi>0?mi:null});render()},
@@ -317,12 +398,15 @@ const A={
     m.textContent='Connecting…';const e=await store.connect(u,k);if(e)m.textContent=e;else render()}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a]?.(b)});
-view.addEventListener('input',e=>{if(e.target.id==='lb')S.draft={d:S.day,v:e.target.value}});
-view.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='lb')saveWeight(false)});
+view.addEventListener('input',e=>{if(e.target.id==='fq'){S.q=e.target.value;$('#fres').innerHTML=resultsHTML()}if(e.target.id==='lb')S.draft={d:S.day,v:e.target.value}});
+view.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='lb')saveWeight(false);if(e.target.id==='fq')e.target.blur()});
 view.addEventListener('change',e=>{const{e:id,j,k}=e.target.dataset;if(!id)return;const d=pickDay(),v=parseFloat(e.target.value);edit(d,s=>setRow(s,d,id,+j,{[k]:isFinite(v)?v:k==='w'?null:''}));
   if(k==='w'&&isFinite(v))S.data.sessions[d].sets[id].forEach((r,i)=>{const f=$(`#w-${id}-${i}`);if(f&&i>+j&&!r.d)f.value=r.w})});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.tab==='today'&&!S.draft&&S.day&&S.seen!==today()){S.day=null;paint()}S.seen=today()});
 const ro=new ResizeObserver(()=>{if(S.tab==='progress')drawChart()});ro.observe(view);
+
+/* the grocery app can take a list only once its half of the link is on the site; until then this offers a copy */
+fetch('../glistapp/js/import.js',{method:'HEAD'}).then(r=>{S.linked=r.ok;localStorage.setItem('fit-linked',r.ok?'1':'')}).catch(()=>{S.linked=!!localStorage.getItem('fit-linked')}).then(paint);
 
 /* ---- start ---- */
 function connectHTML(){return `<div class="band"><div class="wrap top"><h1>Fitness coach</h1><p style="margin-top:8px">Connect this device to your private Google Sheet. You only do this once.</p></div></div><div class="wrap"><section>
