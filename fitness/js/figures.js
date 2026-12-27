@@ -30,7 +30,7 @@ export const MOVES={
 'curl':{m:'biceps',w:'u',g:'db',mark:[['Palms up',132,22]],A:{hip:[105,97],a:0,hand:[112,101],foot:[110,182]},B:{hip:[105,97],a:0,hand:[125,56],foot:[110,182]}},
 'pallof':{m:'abs and obliques',v:'top',post:[218,58],A:{el:[158,88],hand:[124,84]},B:{el:[136,78],hand:[122,40]},mark:ABOVE},
 /* second angles, for what the first picture hides */
-'press-top':{v:'top',lie:1,g:'db',A:{el:[176,142],hand:[176,142]},mark:[...ABOVE,['Elbows',160,50],['45°',160,70]]},
+'press-top':{v:'top',lie:1,g:'db',A:{el:[186,130],hand:[186,130]},mark:[...ABOVE,['Elbows',160,50],['45°',160,70]]},
 'row-top':{v:'top',g:'bar',post:[120,14],A:{el:[146,78],hand:[138,52]},B:{el:[150,134],hand:[138,88]},mark:[...ABOVE,['Palms down',72,180]]},
 'cable-press-top':{v:'top',one:1,g:'grip',post:[150,186],A:{el:[172,122],hand:[158,98]},B:{el:[154,78],hand:[140,46]},mark:ABOVE},
 'pulldown-front':{v:'front',w:'cu',g:'bar',kneel:1,A:{hip:[120,138],hand:[150,26],foot:[134,182]},B:{hip:[120,138],hand:[150,86],foot:[134,182]},mark:[['Palms',172,130],['forward',172,150]]},
@@ -103,7 +103,6 @@ function topFig(f,P){
   o+=f.lie?arms.map(arm).join(''):arms.map(arm).join('')+(f.one?limb(L([96,sy],[88,sy+26],[98,sy+40]),11,SKIN):'')+under;
   o+=ball(120,f.lie?54:sy-4,16,SKIN)+(f.lie?'':`<path d="M116 ${sy-20}l4 -6l4 6z" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>`);
   if(f.g==='db')o+=bell(ha,20,1.25)+bell(mir(ha),-20,1.25);
-  if(f.lie)o+=`<path d="M150 ${sy+28}A34 34 0 0 0 ${S1[0]+22} ${sy+22}" stroke="${INK}" stroke-width="2.5"/>`;
   if(f.g==='bar')o+=ball(ha[0],ha[1],7,SKIN)+ball(240-ha[0],ha[1],7,SKIN);
   if(f.g==='grip'||pallof)o+=ball(ha[0],ha[1],7,INK);
   return o+words(f)}
