@@ -4,11 +4,33 @@ import { FOODS } from "./foods.js";
 
 export const RECIPES = {
   "turkey-chili": {
-    name: "Turkey and two-bean chili", kind: "Sunday prep", mins: 45, makes: "4 dinners", serves: 4, cal: 515,
-    ingredients: ["1 lb ground turkey, 93% lean", "1 tbsp olive oil", "1 onion and 1 bell pepper, diced", "3 garlic cloves, minced", "2 tbsp chili powder, 2 tsp cumin, 1 tsp smoked paprika, 1 tsp salt", "1 can crushed tomatoes (28 oz)", "1 can black beans and 1 can kidney beans (15 oz each), drained", "1/2 cup water", "1/2 cup shredded cheddar, for the top"],
-    steps: ["Brown the turkey in the oil in a large pot for 6 minutes, until it's 165°F.", "Add the onion and pepper for 5 minutes, then the garlic and spices for 1 minute.", "Add the tomatoes, beans and water. Simmer for 25 minutes, stirring now and then.", "Divide into 4 containers. Add the cheddar when you eat."],
+    name: "Turkey and two-bean chili", kind: "Sunday prep", mins: 20, slow: "6 to 8 hours on low", makes: "4 dinners", serves: 4, cal: 515,
+    ingredients: ["1 lb ground turkey, 93% lean, thawed", "1 tbsp olive oil", "1 onion and 1 bell pepper, diced", "3 garlic cloves, minced", "2 tbsp chili powder, 2 tsp cumin, 1 tsp smoked paprika, 1 tsp salt", "1 can crushed tomatoes (28 oz)", "1 can black beans and 1 can kidney beans (15 oz each), drained", "1/2 cup shredded cheddar, for the top"],
+    steps: ["Brown the turkey in the oil for 6 minutes, until no pink is left. Don't skip this: it stops the chili turning grainy.", "Put everything except the cheddar in the slow cooker and stir.", "Cook on low for 6 to 8 hours, or on high for 3 to 4.", "Divide into 4 containers. Add the cheddar when you eat.", "Short on time? Skip the slow cooker and simmer it in a pot with 1/2 cup of water for 25 minutes."],
     store: "Fridge for up to 3 days, freezer for up to 3 months. Reheat for 3 minutes, stirring halfway, until it's 165°F.",
     buy: [["Ground turkey", 0, "1 lb for the chili"], ["Onions", 1], ["Bell peppers", 1], ["Garlic"], ["Crushed tomatoes", 1, "28 oz can for the chili"], ["Black beans", 1], ["Kidney beans", 1], ["Shredded cheddar"], ["Chili powder"], ["Cumin"], ["Smoked paprika"]]
+  },
+  "salsa-chicken": {
+    name: "Salsa chicken with black beans and rice", kind: "Sunday prep", mins: 15, slow: "4 to 5 hours on low", makes: "4 dinners", serves: 4, cal: 560,
+    ingredients: ["1.5 lb boneless, skinless chicken breast, thawed", "1 1/2 cups salsa", "1 can black beans (15 oz), drained", "1 cup frozen corn, thawed", "2 tsp chili powder, 1 tsp cumin, 1/2 tsp garlic powder, 1/2 tsp salt", "1 cup dry rice", "1/2 cup shredded cheddar", "Lime"],
+    steps: ["Put the chicken in the slow cooker. Add the spices, salsa, beans and corn on top.", "Cook on low for 4 to 5 hours, until the chicken is 165°F. Breast dries out if it goes much longer.", "Start the rice in the rice cooker for the last half hour.", "Shred the chicken in the sauce with two forks. Divide it with the rice into 4 containers and top with the cheddar."],
+    store: "Refrigerate within an hour. Fridge for up to 3 days, freezer for up to 3 months. Reheat for 2 to 3 minutes with a splash of water, until it's 165°F.",
+    buy: [["Chicken", 0, "1.5 lb breast for the salsa chicken"], ["Salsa"], ["Black beans", 1], ["Frozen corn"], ["Jasmine rice"], ["Shredded cheddar"], ["Chili powder"], ["Cumin"], ["Limes", 1]]
+  },
+  "pulled-pork": {
+    name: "Barbecue pulled pork sandwiches", kind: "Sunday prep", mins: 20, slow: "8 to 10 hours on low", makes: "6 dinners", serves: 6, cal: 515,
+    ingredients: ["2 lb boneless pork shoulder, thawed, big pieces of fat trimmed", "1 batch of the smoky barbecue blend (see Spices)", "1 onion, sliced", "1/2 cup low-sodium chicken stock", "2 tbsp apple cider vinegar", "3/4 cup barbecue sauce", "6 hamburger buns", "Coleslaw mix with a little mayonnaise and vinegar"],
+    steps: ["Cut the pork into 3 or 4 chunks and rub them with the blend.", "Put the onion, stock and vinegar in the slow cooker with the pork on top.", "Cook on low for 8 to 10 hours, until it pulls apart easily, at about 200°F.", "Take the pork out, skim the fat and pour off most of the liquid. Shred the pork, then stir in the sauce.", "Serve one sixth on a toasted bun with a scoop of slaw."],
+    store: "Keep two or three portions in the fridge for up to 3 days and freeze the rest for up to 3 months, without the buns or slaw. Reheat covered until it's 165°F.",
+    plate: "Skip the bun and have it with a baked sweet potato for about the same calories.",
+    buy: [["Pork shoulder", 0, "2 lb, boneless"], ["Onions", 1], ["Chicken stock"], ["Apple cider vinegar"], ["Barbecue sauce"], ["Hamburger buns"], ["Coleslaw mix"], ["Smoked paprika"], ["Light brown sugar"]]
+  },
+  "honey-garlic-chicken": {
+    name: "Honey garlic chicken with potatoes and carrots", kind: "Sunday prep", mins: 20, slow: "5 to 6 hours on low", makes: "4 dinners", serves: 4, cal: 500,
+    ingredients: ["1.75 lb boneless, skinless chicken thighs, thawed", "1.5 lb baby potatoes, halved", "3/4 lb carrots, in 1-inch pieces", "1/4 cup honey", "1/3 cup low-sodium soy sauce", "4 garlic cloves, minced", "1 tbsp ketchup", "1 tbsp cornstarch mixed with 2 tbsp water"],
+    steps: ["Put the potatoes and carrots on the bottom, where it's hottest, and the chicken on top.", "Mix the honey, soy sauce, garlic and ketchup and pour it over.", "Cook on low for 5 to 6 hours, until the potatoes are tender and the chicken is 165°F.", "Take out the chicken and vegetables. Simmer the sauce in a small pan with the cornstarch for 2 minutes, until glossy, and spoon it over."],
+    store: "Fridge for up to 3 days. The chicken and sauce freeze for up to 3 months, but the potatoes turn mealy, so eat those first. Reheat until it's 165°F.",
+    buy: [["Chicken thighs", 0, "1.75 lb, boneless skinless"], ["Baby potatoes", 0, "1.5 lb"], ["Carrots"], ["Honey"], ["Soy sauce"], ["Garlic"], ["Cornstarch"]]
   },
   "baked-ziti": {
     name: "Baked ziti with turkey and spinach", kind: "Sunday prep", mins: 55, makes: "4 dinners", serves: 4, cal: 630,
