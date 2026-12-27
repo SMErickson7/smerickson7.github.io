@@ -1,4 +1,4 @@
-import{MOVES,drawFig}from'./figures.js';
+import{MOVES,PICS,ANGLES,drawFig}from'./figures.js';
 import*as store from'./store.js';
 import{SLOTS,FLOOR,cal,planned,round,target,check,groceries,find}from'./meals.js';
 import{FOODS}from'./foods.js';
@@ -24,7 +24,7 @@ const monday=s=>add(s,-((at(s).getDay()+6)%7));
 
 /* ---- state ---- */
 const COLS=['settings','plans','workouts','recipes','weights','sessions','ticks','activities','eats','usuals','foods'];
-const S={tab:'today',day:null,pick:null,recipe:null,meal:'plan',mday:null,also:null,copying:null,q:'',ideas:'week',cook:null,wslot:'dinner',wmsg:'',plate:{protein:'chicken-breast',potato:'sweet-potato',veg:'broccoli-crown',blend:'chili-lime',way:'air'},range:30,draft:null,note:null,confirm:null,short:{},form:null,
+const S={tab:'today',day:null,pick:null,recipe:null,meal:'plan',mday:null,also:null,copying:null,q:'',ideas:'week',cook:null,wslot:'dinner',wmsg:'',plate:{protein:'chicken-breast',potato:'sweet-potato',veg:'broccoli-crown',blend:'chili-lime',way:'air'},range:30,stretch:false,holds:{},draft:null,note:null,confirm:null,short:{},form:null,
  data:Object.fromEntries(COLS.map(c=>[c,{}])),err:null,garmin:null};
 let dirty=false;
 const cfg=()=>S.data.settings.main||{goal:0,start:today()};
@@ -81,6 +81,7 @@ function today_(){
     if(x.kind==='gym'){const w=S.data.workouts[x.workout],s=S.data.sessions[d];
       h+=`<section><h2>${s?.doneAt?'Workout done':'Gym after work'}</h2><button class="task" data-a="openW" data-d="${d}"><span><h3>${esc(w?.name)}</h3><em>${s?.doneAt?'Finished '+esc(new Date(s.doneAt).toLocaleDateString('en-US',WMD)):esc(w?.focus)}</em></span><span class="go" aria-hidden="true">›</span></button></section>`}
     else h+=`<section><h2>${esc(x.title)}</h2>${x.move?`<p style="margin-top:8px">${esc(x.move)}</p>`:''}${x.kind==='prep'?`<p style="margin-top:8px">${esc(x.note)}</p>`:''}${x.prep?x.prep.map(id=>{const r=recipe(id);return `<button class="item" data-a="recipe" data-id="${esc(id)}"><span><strong>${esc(r?.name)}</strong><em>${esc(r?.mins)} minutes, makes ${esc(r?.makes)}</em></span><span class="go" aria-hidden="true">›</span></button>`}).join(''):''}${x.order?`<p class="call">${esc(x.order)}</p>`:''}</section>`;
+    if(x.stretch&&stretch())h+=`<section><h2>${stretched(d)?'Stretching done':'Stretch'}</h2><button class="task" data-a="openStretch"><span><h3>${esc(stretch().name)}</h3><em>${esc(stretch().focus)}</em></span><span class="go" aria-hidden="true">›</span></button></section>`;
     if(x.note&&x.kind!=='prep')h+=`<p class="call">${esc(x.note)}</p>`;
   }else h+=`<section><h2>${d<first?'Not started yet':'No workout planned yet'}</h2><p style="margin-top:8px">New workouts are added after each Sunday check-in. Until then, repeat last week's workouts at the weights the app suggests.</p></section>`;
   h+=dayMealsHTML(d);
@@ -123,6 +124,7 @@ function counter(e,rs,can){
   const n=rs.filter(z=>z.d).length,next=rs.findIndex(z=>!z.d);
   return `<div class="count"><output>${n} / ${rs.length}<small>sets done</small></output>${next<0?`<span class="full">${CHECK}All sets done</span>`:`<button class="btn" data-a="next" data-e="${e.id}" data-j="${next}" ${can?'':'disabled'}>Finish set ${next+1}</button>`}</div><div class="pips" aria-hidden="true">${rs.map(z=>`<i class="${z.d?'on':''}"></i>`).join('')}</div>`}
 function workouts_(){
+  if(S.stretch&&stretch())return stretchHTML();
   const date=pickDay();
   if(!date)return `<div class="band"><div class="wrap top"><h1>Workouts</h1><p>Your plan hasn't loaded yet.</p></div></div>`;
   const {p,x}=planDay(date),w=S.data.workouts[x.workout],s=S.data.sessions[date],short=S.short[date]??s?.short??false;
@@ -134,23 +136,42 @@ function workouts_(){
   const pairs=short?[]:[...new Set(w.exercises.map(e=>e.pair))];
   h+=pairs.map((n,i)=>{const es=w.exercises.filter(e=>e.pair===n);
     return `<div class="pair"><h2>${n===9?'Abs':`Weights, pair ${i+1}`}</h2><p>${n===9?`One set of each, then go around again.`:'Do a set of the first, then a set of the second. Repeat.'}</p>${es.map(e=>{const rs=rowsFor(e,x,s,short),sg=suggest(e,date);
-      return `<div class="ex"><h3>${esc(e.name)}</h3>${MOVES[e.id]?`<p class="works">Works your <b>${esc(MOVES[e.id].m)}</b></p>`:''}<p class="small soft">${rs.length} sets of ${e.lo} to ${e.hi} ${e.time?'seconds':'reps'}${e.side?', '+esc(e.side):''}. Rest ${e.rest} seconds.</p>${figHTML(e)}<p class="cue">${esc(e.cue)}</p><p class="how">${esc(e.how)}</p><p class="hint">${esc(sg.txt)}</p>${counter(e,rs,can)}
+      return `<div class="ex"><h3>${esc(e.name)}</h3>${MOVES[e.id]?`<p class="works">Works your <b>${esc(MOVES[e.id].m)}</b></p>`:''}<p class="small soft">${rs.length} sets of ${e.lo} to ${e.hi} ${e.time?'seconds':'reps'}${e.side?', '+esc(e.side):''}. Rest ${e.rest} seconds.</p>${figHTML(e)}<details><summary>Tips</summary><p class="cue">${esc(e.cue)}</p><p class="how">${esc(e.how)}</p></details><p class="hint">${esc(sg.txt)}</p>${counter(e,rs,can)}
       ${rs.map((z,j)=>`<div class="set ${e.time||e.bw?'t':''}"><span>Set ${j+1}</span>${e.time||e.bw?'':`<div class="fld"><input id="w-${e.id}-${j}" data-e="${e.id}" data-j="${j}" data-k="w" inputmode="decimal" aria-label="${esc(e.name)} set ${j+1} weight" value="${esc(z.w??'')}" ${can?'':'disabled'}><i>lb</i></div>`}<div class="fld"><input id="r-${e.id}-${j}" data-e="${e.id}" data-j="${j}" data-k="r" inputmode="numeric" aria-label="${esc(e.name)} set ${j+1} ${e.time?'seconds':'reps'}" placeholder="${e.hi}" value="${esc(z.r??'')}" ${can?'':'disabled'}><i>${e.time?'sec':'reps'}</i></div><button class="tick" data-a="tick" data-e="${e.id}" data-j="${j}" data-rest="${e.rest}" aria-pressed="${!!z.d}" aria-label="${esc(e.name)} set ${j+1} done" ${can?'':'disabled'}>${CHECK}</button></div>`).join('')}${can?`<button class="link" style="margin-top:4px" data-a="more" data-e="${e.id}">Add a set</button>`:''}</div>`}).join('')}</div>`}).join('');
   const cd=s?.cardio;
   h+=`<section><h2>${esc(w.cardio.title)}</h2><ul class="plain">${w.cardio.steps.map(v=>`<li>${esc(v)}</li>`).join('')}</ul>${cd?`<div class="count"><output>${esc(cd.min)}<small>minutes done</small></output><button class="link" data-a="uncardio">Change</button></div>`:`<div class="field"><div class="fld" style="width:130px"><input id="cmin" style="padding-right:44px" inputmode="numeric" aria-label="Cardio minutes" value="${esc(w.cardio.min)}" ${can?'':'disabled'}><i>min</i></div><button class="btn" style="flex:1;background:var(--brand);color:#fff" data-a="cardio" ${can?'':'disabled'}>Finish cardio</button></div>`}</section>`;
   h+=`<section>${s?.doneAt?`<h2>Done</h2><p style="margin-top:6px">${s.cardio?`${esc(s.cardio.min)} minutes of cardio. `:''}Saved ${esc(new Date(s.doneAt).toLocaleDateString('en-US',WMD))}. It felt ${esc(s.feel)}.</p><p><button class="link" data-a="undone">Reopen this workout</button></p>`:`<h2>How did it feel?</h2><p class="soft small" style="margin-top:4px">Tap one to save the workout.</p><div class="seg plain">${['too easy','about right','too hard'].map(f=>`<button data-a="finish" data-f="${f}" ${can?'':'disabled'}>${f[0].toUpperCase()+f.slice(1)}</button>`).join('')}</div>`}
-  <p class="small soft" style="margin-top:16px">Missed a day? Skip it and do the next one. Stop and get medical care if you feel chest pain, dizziness, faintness or sharp pain.</p></section>`;
+  <p class="small soft" style="margin-top:16px">Missed a day? Skip it and do the next one. Stop and get medical care if you feel chest pain, dizziness, faintness or sharp pain.</p>${stretch()?'<button class="btn line wide" style="margin-top:16px" data-a="openStretch">Open the stretch routine</button>':''}${CREDIT}</section>`;
   return h+'</div>'}
 
-function figHTML(e){const f=e.fig||MOVES[e.id];if(!f)return '';
-  return `<div class="fig" data-fig="${esc(e.id)}"><svg viewBox="0 0 240 200" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${esc(e.name)}, moving from start to finish"></svg><p>${esc(f.tag||'')}</p><button data-a="play">${S.still?'Play':'Pause'}</button></div>`}
-const calm=matchMedia('(prefers-reduced-motion: reduce)');
-function frame(now,all){
-  /* start 0.5 s, lift 0.8 s, hold 0.5 s, lower 1.2 s */
-  const s=now/1000%3,k=s<.5?0:s<1.3?(s-.5)/.8:s<1.8?1:1-(s-1.8)/1.2,t=S.still||calm.matches?1:k*k*(3-2*k);
-  for(const n of document.querySelectorAll('.fig')){const b=n.getBoundingClientRect();if(!all&&(b.bottom<0||b.top>innerHeight))continue;
-    const f=MOVES[n.dataset.fig]||Object.values(S.data.workouts).flatMap(w=>w.exercises).find(e=>e.id===n.dataset.fig)?.fig;if(f)n.firstChild.innerHTML=drawFig(f,t)}}
-let last=0;function loop(now){if(S.tab==='workouts'&&!S.still&&!calm.matches&&now-last>30){last=now;frame(now)}requestAnimationFrame(loop)}
+/* start and finish side by side, then a second angle where the first one hides the grip or elbows */
+const svg=(f,k)=>`<svg viewBox="0 0 240 200" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${drawFig(f,k)}</svg>`;
+const pic=(id,k)=>`<i style="--r:${PICS[id][1]};-webkit-mask-image:url(images/moves/${id}-${k+1}.svg);mask-image:url(images/moves/${id}-${k+1}.svg)"></i>`;
+function pairHTML(name,n,draw,cap,wide){
+  return `<div class="figs${n>1&&!wide?'':' one'}">${Array.from({length:n},(_,k)=>`<figure role="img" aria-label="${esc(name)}, ${n>1?k?'finish':'start':'position'}${cap?', second angle':''}">${draw(k)}${n>1?`<figcaption>${k?'Finish':'Start'}</figcaption>`:''}</figure>`).join('')}</div>${cap&&cap!==true?`<p class="small soft">${esc(cap)}</p>`:''}`}
+function figHTML(e){
+  const a=ANGLES[e.id],draw=(f,cap)=>pairHTML(e.name,f.B?2:1,k=>svg(f,k),cap);
+  if(e.fig)return draw(e.fig);
+  return (PICS[e.id]?pairHTML(e.name,PICS[e.id][0],k=>pic(e.id,k),'',PICS[e.id][1]>1):MOVES[e.id]?draw(MOVES[e.id]):'')+(!a?'':a.startsWith('pic:')?pairHTML(e.name,2,k=>pic(a.slice(4),k),'From the front, shown standing'):draw(MOVES[a],true))}
+/* zoom each drawn pair in on the person; both frames share one crop so they line up. Wide ones stack. */
+function fitFigs(){
+  for(const g of document.querySelectorAll('.figs')){const s=[...g.querySelectorAll('svg')];if(!s.length)continue;
+    const b=s.flatMap(v=>[...v.children].filter(c=>!c.classList.contains('floor')).map(c=>c.getBBox())),x=Math.min(...b.map(q=>q.x))-14,y=Math.max(0,Math.min(...b.map(q=>q.y))-12),w=Math.max(...b.map(q=>q.x+q.width))+14-x,h=Math.min(200,Math.max(...b.map(q=>q.y+q.height))+12)-y;
+    for(const v of s){v.setAttribute('viewBox',`${x} ${y} ${w} ${h}`);v.style.setProperty('--r',w/h)}
+    if(w/h>1.3)g.classList.add('one')}}
+const CREDIT='<p class="small soft credit">Line drawings by <a href="https://github.com/everkinetic/data">Everkinetic</a> and <a href="https://github.com/bryllim/workout-guide">Bryl Lim</a>, cropped and recolored, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>';
+
+/* ---- stretch routine: a workouts row with kind "stretch", opened from any day ---- */
+const stretch=()=>S.data.workouts.stretch;
+const stretched=d=>Object.values(S.data.activities).some(a=>a.type==='Stretch'&&a.date===d);
+const holds=e=>e.rounds*(e.sides?2:1);
+function stretchHTML(){
+  const w=stretch(),done=stretched(today());
+  return `<div class="band"><div class="wrap top"><h1>${esc(w.name)}</h1><p>${esc(w.focus)}</p></div></div><div class="wrap"><p class="call">${esc(w.note)}</p>
+  ${w.exercises.map(e=>{const n=S.holds[e.id]||0,t=holds(e),side=e.sides?n%2?'right side':'left side':'',what=e.reps?`${e.reps} slow reps`:`${e.hold} seconds`;
+    return `<div class="ex"><h2>${esc(e.name)}</h2><p class="works">Stretches your <b>${esc(MOVES[e.id]?.m||e.area)}</b></p>${figHTML(e)}<p class="cue">${esc(e.cue)}</p>
+    <div class="count"><output>${n} / ${t}<small>${e.reps?'sides':'holds'} done</small></output>${n<t?`<button class="btn" data-a="hold" data-e="${esc(e.id)}">${e.reps?`Finish ${side}`:`Start ${side}`}<small>${what}</small></button>`:`<span class="full">${CHECK}Done</span>`}</div></div>`}).join('')}
+  <section>${done?'<h2>Stretching saved</h2>':`<button class="btn wide" data-a="stretched">Save stretching</button>`}${CREDIT}</section></div>`}
 
 /* ---- Meals ---- */
 const num=v=>Math.round(v).toLocaleString('en-US');
@@ -326,26 +347,26 @@ function render(){
   if(!store.connected()){view.innerHTML=connectHTML();return}
   if(!Object.keys(S.data.plans).length){view.innerHTML=`<div class="band"><div class="wrap top"><h1>Fitness coach</h1><p>${esc(S.err||'Loading your plan…')}</p></div></div>`;return}
   view.innerHTML=(S.err?`<p class="wrap" role="alert" style="padding-block:10px;font-weight:600">${esc(S.err)}</p>`:'')+VIEWS[S.tab]();
-  if(S.tab==='progress')drawChart();if(S.tab==='workouts')frame(performance.now(),true)}
+  if(S.tab==='progress')drawChart();if(S.tab==='workouts')fitFigs()}
 /* background updates never pull a field out from under a thumb */
 function paint(){if(editing())dirty=true;else render()}
 view.addEventListener('focusout',()=>setTimeout(()=>{if(dirty&&!editing())render()},400));
-function go(tab,top=true){S.tab=tab;if(location.hash.slice(1)!==tab)location.hash=tab;render();if(top)scrollTo(0,0)}
+function go(tab,top=true){S.stretch=false;S.tab=tab;if(location.hash.slice(1)!==tab)location.hash=tab;render();if(top)scrollTo(0,0)}
 function route(){
   const h=location.hash.slice(1);
-  const a=/^add-(\d{4}-\d\d-\d\d)-(\w+)$/.exec(h);S.add=S.cook=null;
+  const a=/^add-(\d{4}-\d\d-\d\d)-(\w+)$/.exec(h);S.add=S.cook=null;S.stretch=h==='stretch';
   if(a&&SLOTS.some(([k])=>k===a[2])){S.tab='meals';S.recipe=null;S.q='';S.mday=a[1];S.add=a[2];S.also=new Set([a[1]])}
   else if(h.startsWith('cook-')&&plateFrom(h.slice(5))){S.tab='meals';S.recipe=null;S.cook=h.slice(5)}
-  else if(h.startsWith('recipe-')){S.tab='meals';S.recipe=h.slice(7);S.also=new Set([mday()])}else{S.recipe=null;S.tab=VIEWS[h]?h:'today'}
+  else if(h.startsWith('recipe-')){S.tab='meals';S.recipe=h.slice(7);S.also=new Set([mday()])}else{S.recipe=null;S.tab=S.stretch?'workouts':VIEWS[h]?h:'today'}
   render();scrollTo(0,0)}
 addEventListener('hashchange',route);
 
 /* ---- rest timer ---- */
-let restEnd=0,restIv=null,audio=null;
-function rest(sec,label){try{audio=audio||new AudioContext();audio.resume()}catch{}
+let restEnd=0,restIv=null,audio=null,restDone='';
+function rest(sec,label,end='Rest is over'){restDone=end;try{audio=audio||new AudioContext();audio.resume()}catch{}
   restEnd=Date.now()+sec*1000;$('#restL').textContent=label;$('#rest').hidden=false;clearInterval(restIv);restIv=setInterval(tickRest,250);tickRest()}
 function tickRest(){const s=Math.ceil((restEnd-Date.now())/1000);
-  if(s<=0){clearInterval(restIv);$('#restT').textContent='Go';$('#restL').textContent='Rest is over';
+  if(s<=0){clearInterval(restIv);$('#restT').textContent='Go';$('#restL').textContent=restDone;
     try{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.35)}catch{}
     setTimeout(()=>{if(Date.now()>=restEnd)$('#rest').hidden=true},4000);return}
   $('#restT').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}
@@ -386,7 +407,10 @@ const A={
   more(b){const id=b.dataset.e;edit(pickDay(),s=>{s.extra={...s.extra,[id]:(s.extra?.[id]||0)+1}});render()},
   cardio(){const v=parseInt($('#cmin').value);if(v>0&&v<300)edit(pickDay(),s=>{s.cardio={min:v}});document.activeElement?.blur?.();render()},
   uncardio(){edit(pickDay(),s=>{delete s.cardio});render()},
-  play(){S.still=!S.still;render()},
+  openStretch(){S.holds={};location.hash='stretch'},
+  hold(b){const e=stretch().exercises.find(x=>x.id===b.dataset.e),n=S.holds[e.id]=(S.holds[e.id]||0)+1;
+    if(!e.reps)rest(e.hold,'Hold and breathe',n<holds(e)?e.sides?'Switch sides':'Once more':'Next stretch');render()},
+  stretched(){save('activities',today()+'-stretch',{date:today(),type:'Stretch',min:stretch().min,mi:null});$('#restEnd').click();render()},
   finish(b){const d=pickDay();edit(d,s=>{s.feel=b.dataset.f;s.doneAt=new Date().toISOString();s.short=S.short[d]??s.short});$('#restEnd').click();render()},
   undone(){edit(pickDay(),s=>{delete s.doneAt;delete s.feel});render()},
   meal:b=>{S.meal=b.dataset.v;render()},
@@ -466,7 +490,7 @@ store.onChange(({docs,garmin,error})=>{
   /* a scanned code: take it out of the address bar before anything else */
   const h=location.hash.slice(1);
   if(h.startsWith('connect-')){history.replaceState(null,'',location.pathname);const c=store.parse(h.slice(8));if(c){const e=await store.connect(c.url,c.key);if(e)S.err=e}else S.err='That code didn\'t work. Show it again on the other device.'}
-  store.load();route();requestAnimationFrame(loop);store.sync()})();
+  store.load();route();store.sync()})();
 for(const ev of['online','focus'])addEventListener(ev,()=>store.sync());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)store.sync()});
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('serviceWorker.js').catch(()=>{}));
