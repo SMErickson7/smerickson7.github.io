@@ -77,11 +77,14 @@ section{padding-block:26px 0}
 .tick svg{width:24px;opacity:0}
 .tick[aria-pressed=true]{background:var(--ok);color:var(--okink)}.tick[aria-pressed=true] svg{opacity:1}
 ul.plain,ol.plain{padding-left:22px}ul.plain li,ol.plain li{padding:5px 0 5px 4px}
-.fig{margin:14px 0 4px;background:var(--fill);border-radius:8px;position:relative}
-.fig svg{display:block;width:100%;max-width:400px;margin:0 auto;aspect-ratio:240/200}
-.fig path,.fig line,.fig circle{vector-effect:none}
-.fig p{position:absolute;left:14px;top:10px;font-size:14px;font-weight:600}
-.fig button{position:absolute;right:6px;top:0;padding:0 10px;font-size:14px;font-weight:600;color:var(--link)}
+.figs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.figs.one{grid-template-columns:1fr}
+.figs figure{margin:0;background:var(--fill);border-radius:8px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px}
+.figs svg{display:block;margin:auto;width:min(100%,calc(230px*var(--r)));aspect-ratio:var(--r)}
+.figs i{display:block;margin:auto;width:min(100%,calc(230px*var(--r)));aspect-ratio:var(--r);background:var(--ink);-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}
+.figs figcaption{font-size:15px;font-weight:600}
+details>summary{min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--link);cursor:pointer}
+.btn small{display:block;font-weight:400;line-height:1.2}.count .btn{padding-block:8px;line-height:1.25}
+.credit{margin-top:18px}.credit a{color:inherit}
 .works{font-size:15px;color:var(--soft)}.works b{color:var(--link);font-weight:600}
 .count{display:flex;align-items:center;gap:14px;margin-top:14px}
 .count output{font:700 44px/1 var(--head);white-space:nowrap}.count output small{font:500 15px/1.2 Barlow,sans-serif;color:var(--soft);display:block;margin-top:2px}
