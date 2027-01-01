@@ -257,12 +257,14 @@ function resultsHTML(){
   if(!S.q.trim())return '';
   return hit.length?hit.map(f=>`<button class="item" data-a="addFood" data-id="${esc(f.id)}"><span><strong>${esc(f.name)}</strong><em>${esc(f.s)}</em></span><span class="q">${num(f.c)}</span></button>`).join(''):'<p class="soft" style="margin-top:10px">No match. Add it below.</p>'}
 const shopList=wk=>groceries(wk.filter(d=>d>=today()).map(eats),recipes(),S.data.foods);
-const toBuy=()=>{const wk=weekOf(mday()),got=S.data.ticks[wk[0]]?.got||{};return shopList(wk).filter(i=>!got[i.name])};
+/* checked = goes to the grocery list; saved per week as ticks/<Sunday>.need */
+const need=()=>S.data.ticks[weekStart(mday())]?.need||{};
+const toBuy=()=>{const k=need();return shopList(weekOf(mday())).filter(i=>k[i.name])};
 function shopHTML(wk){
-  const all=shopList(wk),got=S.data.ticks[wk[0]]?.got||{},n=all.filter(i=>!got[i.name]).length;
+  const all=shopList(wk),k=need(),n=all.filter(i=>k[i.name]).length;
   if(!all.length)return `<section><h2>Nothing to buy yet</h2><p style="margin-top:6px">Plan some meals for this week and what you need shows up here.</p></section>`;
-  return `<section><h2>${n?`${n} to buy`:'You have everything'}</h2><p style="margin-top:6px">From your planned meals${wk[0]<today()?', today onward':''}. Tap anything you already have at home.</p><button class="btn wide" style="margin-top:14px" data-a="${S.linked?'send':'copy'}" ${n?'':'disabled'}>${S.linked?'Send to my grocery list':'Copy list'}</button><p class="small soft" id="cMsg" role="status" style="margin-top:6px">${S.linked?'Your grocery app opens and shows the items before it adds them.':''}</p><textarea id="cText" hidden readonly rows="8" style="width:100%" aria-label="Grocery list"></textarea></section>
-  <section style="padding-top:10px">${all.map(i=>`<button class="g" data-a="got" data-id="${esc(i.name)}" aria-pressed="${!!got[i.name]}"><span class="box">${CHECK}</span><span>${esc(i.name)}${i.note?`<small class="soft" style="display:block">${esc(i.note)}</small>`:''}</span><span class="q">${i.qty>1?'×'+i.qty:''}</span></button>`).join('')}</section>`}
+  return `<section><h2>Check what you need</h2><p style="margin-top:6px">From your planned meals${wk[0]<today()?', today onward':''}. Checked items go to your grocery list.</p><button class="btn wide" style="margin-top:14px" data-a="${S.linked?'send':'copy'}" ${n?'':'disabled'}>${n?`${S.linked?'Add':'Copy'} ${n} ${n===1?'item':'items'}${S.linked?' to my grocery list':''}`:'Nothing checked yet'}</button><p class="small soft" id="cMsg" role="status" style="margin-top:6px">${S.linked?'Your grocery app opens and shows the items before it adds them.':''}</p><textarea id="cText" hidden readonly rows="8" style="width:100%" aria-label="Grocery list"></textarea></section>
+  <section style="padding-top:10px"><button class="link" style="min-height:44px" data-a="needAll">${n===all.length?'Uncheck all':'Check all'}</button>${all.map(i=>`<button class="g" data-a="need" data-id="${esc(i.name)}" aria-pressed="${!!k[i.name]}"><span class="box">${CHECK}</span><span>${esc(i.name)}${i.note?`<small class="soft" style="display:block">${esc(i.note)}</small>`:''}</span><span class="q">${i.qty>1?'×'+i.qty:''}</span></button>`).join('')}</section>`}
 function targetHTML(){
   const g=calGoal(),own=cfg().calTarget;
   return `<section><h2>Daily calorie target</h2><p style="margin-top:6px">${own?`You set this yourself.`:g?`About ${num(g)} calories, from your 7-day average weight, height, age and activity. It aims for about a pound a week and moves as your weight does.`:pending()}</p><div class="field"><input id="ct" inputmode="numeric" aria-label="Daily calorie target" placeholder="Set my own" value="${esc(own||'')}"><button class="btn" data-a="calTarget">Save</button></div>${own?'<p><button class="link" data-a="calAuto">Work it out from my weight instead</button></p>':''}<p class="small soft" id="ctMsg" role="status" style="margin-top:6px"></p></section>`}
@@ -445,7 +447,8 @@ const A={
   calTarget(){const v=parseInt($('#ct').value.replace(/,/g,''));if(!(v>=FLOOR&&v<=5000)){$('#ctMsg').textContent=`Type a number of ${num(FLOOR)} or more. Eating less than that is something to do only with a doctor.`;return}
     document.activeElement?.blur?.();save('settings','main',{...cfg(),calTarget:v});render()},
   calAuto(){const c={...cfg()};delete c.calTarget;save('settings','main',c);render()},
-  got(b){const m=weekStart(mday()),got={...S.data.ticks[m]?.got},id=b.dataset.id;got[id]?delete got[id]:got[id]=true;save('ticks',m,{got});render()},
+  need(b){const k={...need()},id=b.dataset.id;k[id]?delete k[id]:k[id]=true;save('ticks',weekStart(mday()),{need:k});render()},
+  needAll(){const all=shopList(weekOf(mday())),k=need();save('ticks',weekStart(mday()),{need:all.every(i=>k[i.name])?{}:Object.fromEntries(all.map(i=>[i.name,true]))});render()},
   /* same site, same phone: the grocery app reads this when it opens. Only item names and amounts go over. */
   send(){try{localStorage.setItem('glist-import',JSON.stringify({from:'Fitness coach',t:Date.now(),items:toBuy()}));location.href='../glistapp/'}catch{$('#cMsg').textContent="Couldn't open your grocery list. Free up some storage and try again."}},
   async copy(){const t=toBuy().map(i=>`${i.qty>1?i.qty+' ':''}${i.name}`).join('\n'),m=$('#cMsg');
