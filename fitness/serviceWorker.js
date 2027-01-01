@@ -1,6 +1,6 @@
 // Network first, cache as a fallback, so a new version shows up on the next
 // load instead of the phone holding on to an old copy. Old caches are removed.
-const CACHE = "fitness-v2";
+const CACHE = "fitness-v3";
 const ASSETS = [
   "./",
   "./index.html",
@@ -11,6 +11,7 @@ const ASSETS = [
   "./js/meals.js",
   "./js/foods.js",
   "./js/ideas.js",
+  "./js/speak.js",
   "./js/vendor/qrcode.js",
   "./manifest.json",
   "./images/icon.svg",
