@@ -2,9 +2,11 @@ import{MOVES,PICS,ANGLES,drawFig}from'./figures.js';
 import*as store from'./store.js';
 import{SLOTS,FLOOR,cal,planned,round,target,check,groceries,find}from'./meals.js';
 import{FOODS}from'./foods.js';
+import{understand,perDay}from'./speak.js';
 import{RECIPES,QUICK,OUT,PARTS,BLENDS,BLEND_NOTE,plateFrom,plateItems,plateSteps}from'./ideas.js';
 const $=s=>document.querySelector(s),view=$('#view');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>';
 const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4.5 4.5L19 7"/></svg>';
 const ico=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const TABS=[['today','Today',ico('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>')],
@@ -200,6 +202,7 @@ function meals_(){
   if(S.recipe&&recipe(S.recipe))return recipeHTML(S.recipe);
   if(S.cook)return cookHTML(S.cook);
   if(S.add)return addHTML();
+  if(S.saying)return sayHTML();
   const sel=mday(),wk=weekOf(sel),g=calGoal();
   let h=`<div class="band"><div class="wrap top"><h1>Meals</h1><div class="seg" role="group" aria-label="Meals view">${[['plan','My plan'],['shop','Groceries'],['ideas','Ideas']].map(([k,l])=>`<button data-a="meal" data-v="${k}" aria-pressed="${S.meal===k}">${l}</button>`).join('')}</div>`;
   if(S.meal!=='ideas')h+=`<div class="row between daynav" style="margin-top:14px"><button data-a="week" data-n="-7" aria-label="Previous week">‹</button><strong>${esc(fmt(wk[0],SMD))} to ${esc(fmt(wk[6],SMD))}</strong><button data-a="week" data-n="7" aria-label="Next week">›</button></div>`;
@@ -235,8 +238,8 @@ function picksHTML(k,d){
   return QUICK[k]?`<section><h3>Quick picks</h3>${QUICK[k].map((l,i)=>`<button class="item" data-a="addQuick" data-i="${i}"><span><strong>${esc(names(l))}</strong></span><span class="q">${num(round(cal(l)))}</span></button>`).join('')}</section>`:''}
 function planHTML(d,wk){
   const e=eats(d),before=wk.map(x=>add(x,-7)).filter(x=>planned(eats(x))),empty=!wk.some(x=>planned(eats(x)));
-  let h='';
-  if(empty&&before.length)h+=`<button class="btn wide" style="margin-top:20px" data-a="lastWeek">Same as last week</button>`;
+  let h=`${S.say?.done?`<p class="call" role="status">${esc(S.say.done)}</p>`:''}<button class="btn wide talk" style="margin-top:20px" data-a="say">${MIC}Say what you're eating</button>`;
+  if(empty&&before.length)h+=`<button class="btn line wide" style="margin-top:10px" data-a="lastWeek">Same as last week</button>`;
   h+=`<section><h2>${esc(fmt(d,WMD))}</h2>${planned(e)?meterHTML(d):`<p class="soft" style="margin-top:6px">Nothing planned yet. ${calGoal()?`Your target is ${num(calGoal())} calories.`:pending()}</p>`}</section>`;
   h+=SLOTS.map(([k,l])=>{const it=e[k]||[],key=JSON.stringify(it),saved=Object.values(S.data.usuals).some(u=>JSON.stringify(u.items)===key);
     return `<section class="slot"><div class="row between"><h3>${l}</h3>${it.length?`<span class="soft">${num(round(cal(it)))}</span>`:''}</div>${it.map((i,j)=>itemHTML(i,j,k)).join('')}<div class="row between"><button class="link" data-a="add" data-s="${k}">+ Add ${k==='other'?'a drink, dessert or extra':k}</button>${it.length&&!saved?`<button class="link" data-a="usual" data-s="${k}">Save as a usual</button>`:''}</div></section>`}).join('');
@@ -256,6 +259,39 @@ function resultsHTML(){
   const rs=Object.fromEntries(Object.entries(recipes()).map(([id,r])=>[id,{id:'r:'+id,name:r.name,s:'1 serving, recipe',c:r.cal}])),hit=find(S.q,rs,S.data.foods);
   if(!S.q.trim())return '';
   return hit.length?hit.map(f=>`<button class="item" data-a="addFood" data-id="${esc(f.id)}"><span><strong>${esc(f.name)}</strong><em>${esc(f.s)}</em></span><span class="q">${num(f.c)}</span></button>`).join(''):'<p class="soft" style="margin-top:10px">No match. Add it below.</p>'}
+/* ---- say your meals: talk or type, check what it understood, then add it ---- */
+const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+let ear=null;
+function hush(){const r=ear;ear=null;if(r)try{r.stop()}catch{}}
+const sayText=t=>{S.say.text=t;S.say.msg='';S.say.groups=understand(t,{day:mday(),today:today(),recipes:recipes(),foods:S.data.foods}).map(g=>({...g,replace:false}))};
+/* One phrase at a time: on Android the phone's own long-listening mode repeats words. It starts itself again until you tap Stop. */
+function listen(){
+  const r=new Speech(),before=S.say.text.trim();let heard='',quiet=S.say.quiet||0;
+  r.lang='en-US';r.interimResults=true;r.continuous=false;
+  r.onresult=e=>{heard=[...e.results].map(x=>x[0].transcript).join(' ').trim();if(ear!==r)return;const f=$('#sayText');if(f)f.value=(before?before+', ':'')+heard};
+  r.onerror=e=>{if(ear!==r||e.error==='no-speech')return;ear=null;S.say.msg=/not-allowed|service/.test(e.error)?'The microphone is blocked for this site. Allow it in your browser settings, or type below.':e.error==='network'?'Speech needs a connection. Type it below instead.':e.error==='aborted'?'':"That didn't come through. Try again, or type below."};
+  r.onend=()=>{if(ear!==null&&ear!==r)return;const on=ear===r,m=S.say.msg;ear=null;
+    if(heard)sayText((before?before+', ':'')+heard);else S.say.msg=m;
+    S.say.quiet=heard?0:quiet+1;if(!S.saying)return;
+    if(on&&S.say.quiet<2)listen();render()};
+  ear=r;try{r.start()}catch{ear=null;S.say.msg="That didn't start. Try again, or type below."}}
+const sayCal=g=>g.items.reduce((t,i)=>{const x=i.unknown?{c:+i.c||0,q:1}:perDay(i,g.days.length);return t+x.c*x.q},0);
+function sayOutHTML(){
+  const y=S.say;if(!y.groups.length)return y.text.trim()?'<p class="soft" style="margin-top:14px">No food in there yet. Keep going.</p>':'';
+  return y.groups.map((g,n)=>{const first=weekOf(g.days[0]),days=[...new Set([...first,...g.days])].sort().filter(d=>d>=today()||g.days.includes(d)),its=g.items.map(i=>i.unknown?i:perDay(i,g.days.length)),busy=g.slot?g.days.filter(d=>eats(d)[g.slot]?.length):[];
+    return `<section class="said"><h2>${g.slot?SLOTS.find(z=>z[0]===g.slot)[1]:'Which meal?'}</h2><div class="opts" role="group" aria-label="Meal">${SLOTS.map(([k,l])=>`<button data-a="saySlot" data-g="${n}" data-v="${k}" aria-pressed="${g.slot===k}">${k==='other'?'Snack':l}</button>`).join('')}</div>
+    ${its.map((i,j)=>i.unknown?`<div class="eat"><span><strong>${esc(i.name)}</strong><em>Not in the food list. Calories in one serving?</em></span><input inputmode="numeric" class="kcal" data-g="${n}" data-i="${j}" aria-label="Calories in ${esc(i.name)}" placeholder="Cal" value="${esc(i.c??'')}"><button data-a="sayDrop" data-g="${n}" data-i="${j}" aria-label="Remove ${esc(i.name)}">×</button></div>`
+      :`<div class="eat"><span><strong>${esc(i.name)}</strong><em>${esc(amount(i))}, ${num(i.c*i.q)}${i.note?`. ${esc(i.note)}`:''}</em></span><button data-a="sayQty" data-g="${n}" data-i="${j}" data-n="-0.5" aria-label="${i.q<=.5?'Remove':'Less'} ${esc(i.name)}">${i.q<=.5?'×':'−'}</button><button data-a="sayQty" data-g="${n}" data-i="${j}" data-n="0.5" aria-label="More ${esc(i.name)}">+</button></div>`).join('')}
+    <p class="lab">${g.said||g.touched?'Days':'Which days?'}</p><div class="days" role="group" aria-label="Days">${days.map(d=>`<button data-a="sayDay" data-g="${n}" data-d="${d}" aria-pressed="${g.days.includes(d)}" aria-label="${esc(fmt(d,WMD))}">${esc(fmt(d,{weekday:'short'}))}<small>${at(d).getDate()}</small></button>`).join('')}</div>
+    ${busy.length?`<p class="lab">You already have ${g.slot==='other'?'extras':g.slot} on ${busy.length===1?esc(fmt(busy[0],DAY)):busy.length+' of these days'}</p><div class="opts" role="group" aria-label="What to do with it"><button data-a="sayRep" data-g="${n}" data-v="" aria-pressed="${!g.replace}">Add to it</button><button data-a="sayRep" data-g="${n}" data-v="1" aria-pressed="${g.replace}">Replace it</button></div>`:''}
+    <p class="tot"><b>${num(round(sayCal(g)))}</b> calories each day</p></section>`}).join('')
+  +`<button class="btn wide" style="margin-top:20px" data-a="sayAdd" ${y.groups.every(g=>g.slot)?'':'disabled'}>${y.groups.every(g=>g.slot)?'Add to my plan':'Pick a meal first'}</button><p class="warn" id="saMsg" role="alert" ${y.ask?'':'hidden'}>${esc(y.ask||'')}</p>`}
+const sayHTML=()=>`<div class="band"><div class="wrap top"><button data-a="back" style="font-weight:600">‹ Back</button><h1>Say your meals</h1><p style="margin-top:8px">Say the meal, the foods and the days. Like "For lunch Monday through Friday, a turkey wrap, an apple and a handful of Doritos."</p></div></div><div class="wrap">
+  ${Speech?`<button class="btn wide talk ${ear?'live':''}" style="margin-top:20px" data-a="talk">${MIC}${ear?'Listening. Tap when done':S.say.text?'Say more':'Start talking'}</button>`:`<p class="call">This browser can't listen. Tap the box and use the microphone on your keyboard.</p>`}
+  <p class="small" role="status" style="margin-top:6px">${esc(S.say.msg||'')}</p>
+  <textarea id="sayText" class="sayt" rows="4" aria-label="What you said" placeholder="Or type it here">${esc(S.say.text)}</textarea>
+  ${S.say.text?'<button class="link" style="min-height:44px" data-a="sayClear">Start over</button>':''}
+  <div id="sayOut">${sayOutHTML()}</div></div>`;
 const shopList=wk=>groceries(wk.filter(d=>d>=today()).map(eats),recipes(),S.data.foods);
 /* checked = goes to the grocery list; saved per week as ticks/<Sunday>.need */
 const need=()=>S.data.ticks[weekStart(mday())]?.need||{};
@@ -353,13 +389,14 @@ function render(){
   view.innerHTML=(S.err?`<p class="wrap" role="alert" style="padding-block:10px;font-weight:600">${esc(S.err)}</p>`:'')+VIEWS[S.tab]();
   if(S.tab==='progress')drawChart();if(S.tab==='workouts')fitFigs()}
 /* background updates never pull a field out from under a thumb */
-function paint(){if(editing())dirty=true;else render()}
+function paint(){if(editing()||ear)dirty=true;else render()}
 view.addEventListener('focusout',()=>setTimeout(()=>{if(dirty&&!editing())render()},400));
 function go(tab,top=true){S.stretch=false;S.tab=tab;if(location.hash.slice(1)!==tab)location.hash=tab;render();if(top)scrollTo(0,0)}
 function route(){
   const h=location.hash.slice(1);
-  const a=/^add-(\d{4}-\d\d-\d\d)-(\w+)$/.exec(h);S.add=S.cook=null;S.stretch=h==='stretch';
+  const a=/^add-(\d{4}-\d\d-\d\d)-(\w+)$/.exec(h);S.add=S.cook=null;S.saying=h==='say';if(!S.saying)hush();S.stretch=h==='stretch';
   if(a&&SLOTS.some(([k])=>k===a[2])){S.tab='meals';S.recipe=null;S.q='';S.mday=a[1];S.add=a[2];S.also=new Set([a[1]])}
+  else if(S.saying){S.tab='meals';S.recipe=null;if(!S.say||S.say.done)S.say={text:'',groups:[]}}
   else if(h.startsWith('cook-')&&plateFrom(h.slice(5))){S.tab='meals';S.recipe=null;S.cook=h.slice(5)}
   else if(h.startsWith('recipe-')){S.tab='meals';S.recipe=h.slice(7);S.also=new Set([mday()])}else{S.recipe=null;S.tab=S.stretch?'workouts':VIEWS[h]?h:'today'}
   render();scrollTo(0,0)}
@@ -393,9 +430,9 @@ function setRow(s,date,id,j,patch){
   Object.assign(rows[j],patch);if('w' in patch&&patch.w!==null)rows.forEach((r,i)=>{if(i>j&&!r.d)r.w=patch.w});s.sets={...s.sets,[id]:rows};return e}
 /* adds to every picked day; something already in that meal gets another serving */
 function putItems(k,items){for(const d of S.also){const e=JSON.parse(JSON.stringify(eats(d))),l=e[k]||(e[k]=[]);
-  for(const i of items){const on=l.find(z=>z.id===i.id);on?on.q+=i.q:l.push({...i})}save('eats',d,e)}}
+  for(const i of items){const on=l.find(z=>z.id===i.id&&z.c===i.c);on?on.q+=i.q:l.push({...i})}save('eats',d,e)}}
 const A={
-  tab:b=>{S.recipe=null;S.add=S.cook=null;S.copying=null;S.ew=S.draft=S.confirm=S.note=null;if(b.dataset.v==='today')S.day=null;go(b.dataset.v)},
+  tab:b=>{S.recipe=null;S.add=S.cook=null;S.saying=false;hush();S.copying=null;S.ew=S.draft=S.confirm=S.note=null;if(b.dataset.v==='today')S.day=null;go(b.dataset.v)},
   day:b=>{S.day=add(S.day,+b.dataset.n);S.ew=S.draft=S.confirm=S.note=null;render()},
   goToday(){S.day=null;S.ew=S.draft=S.confirm=S.note=null;render();scrollTo(0,0)},
   editToday(){S.ew=S.day;render();$('#lb').select()},
@@ -421,11 +458,32 @@ const A={
   recipe:b=>{location.hash='recipe-'+b.dataset.id},
   back:()=>{history.length>1?history.back():go('meals')},
   planDay:b=>{S.mday=b.dataset.d;S.meal='plan';S.recipe=S.copying=null;go('meals')},
-  mday:b=>{S.mday=b.dataset.d;S.copying=null;render()},
-  week:b=>{S.mday=add(mday(),+b.dataset.n);S.copying=null;render()},
+  mday:b=>{if(S.say)S.say.done='';S.mday=b.dataset.d;S.copying=null;render()},
+  week:b=>{if(S.say)S.say.done='';S.mday=add(mday(),+b.dataset.n);S.copying=null;render()},
   add:b=>{location.hash=`add-${mday()}-${b.dataset.s}`},
   also(b){const d=b.dataset.d;if(!S.also.delete(d))S.also.add(d);else if(!S.also.size)S.also.add(d);render()},
   addFood:b=>{const i=asItem(b.dataset.id);if(i)putItems(S.add,[i]);S.q='';render()},
+  say(){S.say=null;location.hash='say'},
+  talk(){if(ear){const r=ear;ear=null;try{r.stop()}catch{}render();return}S.say.msg='';S.say.quiet=0;S.say.text=$('#sayText').value;listen();render()},
+  sayClear(){hush();S.say={text:'',groups:[]};render()},
+  saySlot(b){S.say.groups[b.dataset.g].slot=b.dataset.v;render()},
+  sayDay(b){const g=S.say.groups[b.dataset.g],d=b.dataset.d;g.touched=true;if(!g.days.includes(d))g.days=[...g.days,d].sort();else if(g.days.length>1)g.days=g.days.filter(x=>x!==d);render()},
+  sayRep(b){S.say.groups[b.dataset.g].replace=!!b.dataset.v;render()},
+  sayDrop(b){const l=S.say.groups;l[b.dataset.g].items.splice(+b.dataset.i,1);S.say.groups=l.filter(g=>g.items.length);S.say.ask='';render()},
+  sayQty(b){const g=S.say.groups[b.dataset.g],i=g.items[+b.dataset.i];i.q+=+b.dataset.n;if(i.q<=0)A.sayDrop(b);else render()},
+  sayAdd(){hush();const y=S.say,lost=y.groups.flatMap(g=>g.items).find(i=>i.unknown&&!(i.c!==undefined&&i.c!==''&&+i.c>=0&&+i.c<5000));
+    if(lost){y.ask=`Type the calories for ${lost.name}, or remove it.`;render();return}
+    document.activeElement?.blur?.();
+    const over=new Set();
+    for(const g of y.groups){
+      const its=g.items.map(i=>{if(!i.unknown){const{heard,note,...x}=perDay(i,g.days.length);return x}
+        const id='c-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);save('foods',id,{id,name:i.name,s:'1 serving',c:+i.c,buy:i.name});return asItem(id)});
+      if(g.replace)for(const d of g.days)save('eats',d,{...eats(d),date:d,[g.slot]:[]});
+      S.also=new Set(g.days);putItems(g.slot,its);g.days.forEach(d=>{if(check(eats(d),calGoal()).warn==='Over')over.add(d)})}
+    const days=l=>[...l].sort().map(d=>fmt(d,{weekday:'short'})).join(', ');
+    S.mday=y.groups[0].days[0];
+    const done='Added '+y.groups.map(g=>`${g.slot==='other'?'snacks':g.slot} on ${days(g.days)}`).join('; ')+'.'+(over.size?` Over your target on ${days(over)}.`:'');
+    S.say={done,text:'',groups:[]};S.meal='plan';S.saying=false;location.replace('#meals');render();scrollTo(0,0)},
   cook:b=>{location.hash='cook-'+b.dataset.k},
   plate:b=>{S.plate[b.dataset.k]=b.dataset.v;render()},
   addPlate(){putItems('dinner',plateItems(S.plate));render();scrollTo(0,0)},
@@ -470,7 +528,7 @@ const A={
     m.textContent='Connecting…';const e=await store.connect(u,k);if(e)m.textContent=e;else render()}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a]?.(b)});
-view.addEventListener('input',e=>{if(e.target.id==='fq'){S.q=e.target.value;$('#fres').innerHTML=resultsHTML()}if(e.target.id==='lb')S.draft={d:S.day,v:e.target.value}});
+view.addEventListener('input',e=>{if(e.target.id==='sayText'){sayText(e.target.value);$('#sayOut').innerHTML=sayOutHTML()}if(e.target.classList.contains('kcal')){const g=S.say.groups[e.target.dataset.g];g.items[+e.target.dataset.i].c=e.target.value.replace(/\D/g,'');e.target.closest('.said').querySelector('.tot b').textContent=num(round(sayCal(g)))}if(e.target.id==='fq'){S.q=e.target.value;$('#fres').innerHTML=resultsHTML()}if(e.target.id==='lb')S.draft={d:S.day,v:e.target.value}});
 view.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='lb')saveWeight(false);if(e.target.id==='fq')e.target.blur()});
 view.addEventListener('change',e=>{const{e:id,j,k}=e.target.dataset;if(!id)return;const d=pickDay(),v=parseFloat(e.target.value);edit(d,s=>setRow(s,d,id,+j,{[k]:isFinite(v)?v:k==='w'?null:''}));
   if(k==='w'&&isFinite(v))S.data.sessions[d].sets[id].forEach((r,i)=>{const f=$(`#w-${id}-${i}`);if(f&&i>+j&&!r.d)f.value=r.w})});
